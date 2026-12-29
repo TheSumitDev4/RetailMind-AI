@@ -6,8 +6,8 @@ import pytest
 from sqlalchemy import select, func
 from api.db import Sale
 from api.seed import END
-from api.retailsync.detection import detect
-from api.retailsync.segments import cluster
+from api.alerts import detect
+from api.groups import cluster
 from api.stock import plan
 from api.demand import references
 import numpy as np

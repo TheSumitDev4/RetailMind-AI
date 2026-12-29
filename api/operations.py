@@ -1,4 +1,4 @@
-"""Read-through adapters for the RetailSync ensemble and clustering modules."""
+"""Observation calendars and warehouse reports."""
 
 from datetime import timedelta
 from functools import lru_cache
@@ -10,7 +10,7 @@ import pandas as pd
 from .auth import admin, current, audit
 from .db import Facility, Packaging, Sale, Stock, Product, Store, database
 from .analytics import bounds
-from .retailsync import segments, detection
+from . import groups, alerts
 
 router = APIRouter()
 
@@ -43,13 +43,13 @@ def signals(first, end, rows):
     cutoff = end - timedelta(days=13)
     recent = df.loc[df.date >= end - timedelta(days=27)]
     return dict(
-        alerts=detection.detect(df, cutoff),
-        products=segments.segment(recent, "product_id"),
-        stores=segments.segment(recent, "store_id"),
+        alerts=alerts.detect(df, cutoff),
+        products=groups.segment(recent, "product_id"),
+        stores=groups.segment(recent, "store_id"),
     )
 
 
-def facilities(db, end):
+def facilities(db, end, store=None):
     q = (
         select(
             Stock.store,
@@ -65,7 +65,9 @@ def facilities(db, end):
         .where(Stock.day == end)
         .group_by(Stock.store, Facility.capacity_l)
     )
-    return segments.capacity(
+    if store:
+        q = q.where(Stock.store == store)
+    return groups.capacity(
         [
             dict(
                 store=s,
@@ -101,7 +103,7 @@ def operations(store: str | None = None, db=Depends(database), u=Depends(current
     if store:
         q = q.where(Sale.store == store)
     result = signals(first, end, tuple(tuple(r) for r in db.execute(q)))
-    return dict(**result, facilities=facilities(db, end), end=end)
+    return dict(**result, facilities=facilities(db, end, store), end=end)
 
 
 class Dimension(BaseModel):
