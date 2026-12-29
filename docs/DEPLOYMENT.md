@@ -16,7 +16,9 @@ Back up PostgreSQL with pg_dump and the artifact volume together. Test restores 
 
 ## Verification boundary
 
-The production web build, 19 backend tests on each of SQLite and PostgreSQL 16, four Vitest cases, and Chromium checks at 375, 768, 1140 and 1280 pixels passed. PostgreSQL ran in Docker. A pre-integration application image built using a temporary build-only CA mount. The Cloud machine's Docker VFS driver exhausted disk space when instantiating it. The final full container pair, hosted GitHub workflow and a live Gemini request remain unverified. Use the native path for the verified local setup. The 12 GB target guided design and has not been benchmarked on a physical i3.
+The analytics revision passed 32 backend tests on each of SQLite and PostgreSQL 16, four Vitest cases, a production frontend build and Chromium checks at 375, 768, 1140 and 1280 pixels. The embedded preview check also exercised sign-in, logout, filtering and frame restrictions. See the branch’s **Verify and package** action for the Compose build, startup and browser test result. To wait for both services locally, use `docker compose up -d --build --wait --wait-timeout 180` with recent Docker Compose v2. Diagnose failures with `docker compose ps` and `docker compose logs app`.
+
+Live Gemini calls require a configured server key and approval to share the selected aggregates. Automated tests exercise the graph with an isolated test double. No provider call is required to run the demo. The 12 GB laptop target guided design. Measurements on a physical i3 are still needed.
 
 ## Private Cloud preview
 

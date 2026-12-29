@@ -23,6 +23,12 @@ services:
       - artifacts:/app/data
     ports:
       - "127.0.0.1:8100:8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8100/api/health', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 90s
     depends_on:
       db:
         condition: service_healthy

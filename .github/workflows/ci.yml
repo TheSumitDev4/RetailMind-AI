@@ -40,8 +40,8 @@ jobs:
           node web/check-preview.mjs
       - name: Exercise the production image with PostgreSQL
         run: |
-          docker compose up -d --build
-          curl -fsS --retry 120 --retry-connrefused --retry-delay 1 http://127.0.0.1:8100/api/health
+          docker compose up -d --build --wait --wait-timeout 180
+          curl -fsS http://127.0.0.1:8100/api/health
           node web/check.mjs
       - name: Inspect startup on failure
         if: failure()
