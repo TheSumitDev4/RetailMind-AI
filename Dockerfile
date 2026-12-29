@@ -10,7 +10,7 @@ RUN --mount=type=bind,target=/source \
     apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/* && \
     pip install --no-cache-dir --no-compile -r /source/requirements.txt && \
     cp -r /source/api /source/migrations /source/alembic.ini . && \
-    useradd --create-home retail && mkdir data && chown retail:retail data
+    chmod -R a+rX api migrations alembic.ini web && useradd --create-home retail && mkdir data && chown retail:retail data
 USER retail
 EXPOSE 8100
 CMD ["sh","-c","python -m api.init && exec uvicorn api.main:app --host 0.0.0.0 --port 8100"]

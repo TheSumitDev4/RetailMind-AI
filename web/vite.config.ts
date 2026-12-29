@@ -7,7 +7,7 @@ export default defineConfig({
     license: { fileName: "dependencies.md" },
     rollupOptions: {
       output: {
-        manualChunks: { charts: ["recharts"], react: ["react", "react-dom"] },
+        manualChunks: { charts: ["recharts"], layout: ["@radix-ui/react-dialog", "lucide-react"] },
       },
     },
   },

@@ -1,0 +1,72 @@
+# RetailMind AI
+**Intelligent Retail Analytics & Decision Platform**
+
+A store manager can spot a sales change, compare demand estimates, simulate a supplier delay and export a replenishment list. An administrator can load sales, manage analysts and version forecasts. The application works offline after installation with Gemini disabled.
+
+![RetailMind India dashboard](docs/dashboard.png)
+
+## Start the private demo
+
+Use Docker with Compose v2, Python 3 for the configuration helper and a 64-bit x86 machine. Run commands at the repository root.
+
+```sh
+python3 scripts/configure.py
+docker compose up --build
+```
+
+Open **http://localhost:8100** after the API starts. The first build downloads Python and Node packages. Startup migrates PostgreSQL, generates sample transactions and tracks the initial forecast. Allow several minutes for the first build on a laptop. Use `docker compose down` to stop without deleting volumes.
+
+The generated local configuration starts a read-only demo session automatically. Open the profile in the top right, sign out and use username **admin** with the random **ADMIN_PASSWORD** in your private `.env` file. The password seeds a new account once. Keep this file private. The hosted preview uses its own private credentials. A fresh checkout generates different credentials.
+
+**Never enable DEMO_ACCESS for private data.** Follow [deployment and security](docs/DEPLOYMENT.md) before inviting other users.
+
+### Native setup
+
+Use Python 3.12, Node.js 22.12+ and npm. The CPU-only XGBoost wheel targets Linux x86-64. Use WSL2 or Docker on Windows. Install libgomp1 on Debian if necessary. The following uses SQLite in data/india.db. To use a running PostgreSQL instance, set DATABASE_URL as shown in .env.example before initialising.
+
+```sh
+python3 scripts/configure.py   # skip if .env already exists
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+npm --prefix web ci
+npm --prefix web run build
+python -m api.init
+python -m uvicorn api.main:app --port 8100
+```
+
+During development, run `npm --prefix web run dev` alongside the API. Vite proxies /api to port 8100. API documentation lives at /docs and /openapi.json.
+
+### Explore the India workspace
+
+The seeded history is **synthetic**. It contains 47,990 single-line orders for 20 products in Mumbai, Bengaluru, New Delhi, Hyderabad and Pune. The 420 business days run from 7 October 2025 through 30 November 2026. Deterministic traffic increases near Diwali and Independence Day are simulation inputs. Prices are INR. The UI uses lakh and crore grouping, local date conventions and IST audit timestamps.
+
+1. Compare Mumbai revenue with the previous 30 days. Toggle the comparison series, click a category and export product results.
+2. In Demand forecast, select a product and compare the two baselines with XGBoost. Check the validation table before changing methods.
+3. Raise lead time and service level in Inventory. Filter to stockout risk and export the calculated quantities.
+4. Review RFM segments and estimated retention in Customers. Open Model monitoring for drift, metrics and the MLflow run identifier.
+5. Sign in as admin to train a version, add an analyst or load CSV/XLSX. [Data contracts and public dataset](docs/DATA.md) describe a separate reproducible UK example.
+6. Optional Gemini access requires GEMINI_API_KEY on the server, a named account and a restart. Review the data-sharing details in [architecture](ARCHITECTURE.md).
+
+![Demand forecast and validation](docs/forecast.png)
+
+[Mobile screenshot](docs/mobile.png) · [API](docs/API.md) · [Schema](docs/SCHEMA.md) · [ML methodology](docs/ML.md) · [Deployment](docs/DEPLOYMENT.md) · [Attribution](docs/NOTICE.md)
+
+## Verification
+
+Run in an activated environment. Tests use a fresh temporary SQLite database unless TEST_DATABASE_URL points at an empty, disposable PostgreSQL database. Tests create accounts and import fixtures. Never point them at production.
+
+```sh
+python -m pytest -q
+npm --prefix web test
+npm --prefix web run build
+# With the seeded app listening on 8100, from repository root
+(cd web && npx playwright install chromium)
+node web/check.mjs
+```
+
+The browser check also exercises admin navigation if ADMIN_PASSWORD is present in the shell environment. Set CHROMIUM_PATH to use an installed Chromium. The check saves a synthetic forecast screenshot. GitHub Actions tests PostgreSQL, builds both layers and packages a Docker image as a workflow artifact for v-prefixed tags. No external deployment runs automatically.
+
+## Scope
+
+This is a single-organisation, single-currency application suited to a small team. The in-process training lock, local MLflow storage and login throttle assume one API worker. Uploads are bounded. Demand is observed sales, and unavailable stock can censor the training signal. Estimated churn and future value need business validation. Orders and purchase orders are never placed by the simulator. No actual retailer performance, GST filing or future returns are implied. The Gemini flow is optional and is tested with a simulated provider.

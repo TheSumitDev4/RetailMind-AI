@@ -1,0 +1,43 @@
+# Analytics and model evaluation
+
+## Demand
+
+Daily unit sales are grouped at the requested store and SKU scope. The series starts at the first observed sale in that scope and ends at the last business date in the dataset. Missing days are filled with zero. This assumes complete daily feeds. A minimum of 112 calendar days and a maximum of 730 are used.
+
+Two expanding-window folds reserve the last 28 days. Each fold trains only through its origin and predicts the next 14 days. For the second fold the first 14 actuals are now historical. XGBoost uses lags 1, 7 and 14, trailing 7- and 28-day averages, and weekday. All lag and rolling inputs precede the target. Within a fold predicted units are appended recursively, with negative predictions clipped at zero. Baselines repeat the last week or the trailing 28-day mean. The model uses 72 histogram trees, depth 3, learning rate 0.08, one CPU thread and seed 7.
+
+MAE is mean absolute unit error, RMSE is the square root of mean squared unit error, and WAPE is 100 times the sum of absolute errors divided by total actual units. WAPE is unavailable if actual volume is zero. Metrics pool both folds. The lowest MAE determines the default forecast. The same folds select and compare methods, so these scores are validation estimates, not independent estimates of future generalisation.
+
+The following results came from a fresh synthetic India run at 30 November 2026, aggregated across all stores and products.
+
+| Method | MAE | RMSE | WAPE |
+|---|---:|---:|---:|
+| Weekly naive | 40.714 | 51.437 | 19.78% |
+| 28-day mean | 43.013 | 56.953 | 20.90% |
+| XGBoost | 46.190 | 54.506 | 22.45% |
+
+The application computes metrics afresh for each scope. The final XGBoost fit uses all available history. TreeSHAP shows mean absolute contributions across the next 14 input rows, in model output units before clipping. Feature importance is descriptive. Festival and promotion inputs are absent from the estimator.
+
+## Tracking
+
+An admin retrain logs parameters, validation metrics, winner, model binary (demand.ubj) and evaluation.json with MLflow under DATA_DIR/mlruns. The SQL run ID versions the report. A saved result is reused only for its scope and latest batch. Other scopes are calculated on demand with a bounded 32-entry memory cache. The API serves computed results, without deserialising uploaded models. File-based MLflow is pinned for a lightweight local workflow. Back up both stores.
+
+The drift signal compares the last 28 days with the preceding 84. The absolute mean change is divided by the larger of one unit and the reference population standard deviation. A result of 0.5 or more prompts review. This heuristic does not identify causes or trigger retraining. Inspect seasonality and missing feeds first.
+
+## Inventory
+
+The latest 30 days drive the simulation. Daily mean demand is μ, daily sample standard deviation is σ, lead days are L and review days are R. At 90%, 95% and 99% service the normal quantiles used are 1.282, 1.645 and 2.326.
+
+- Safety stock = ceil(z × σ × √L). Reorder point = ceil(μ × L) + safety stock.
+- Target = ceil(μ × (L + R)) + safety stock. At or below the point, order max(0, target minus latest units). Flag overstock above 1.5 times target. Zero units are out of stock.
+- Turnover = 30-day cost of sales divided by mean reported stock value at cost, with at least two observations and a nonzero denominator.
+
+The rule assumes independent daily demand and fixed lead time. Inbound commitments, minimum order sizes and lost sales are excluded.
+
+## Customer intelligence
+
+RFM features are days since last purchase, distinct order count and cumulative sales. Log-transform and standardise before K-means with up to four unique groups, ten starts and seed 7. Cluster labels and actions use recency, frequency and spend thresholds. Different clusters can share an action. Anonymous sales are excluded.
+
+If history spans at least 180 days, compute historical RFM at a cutoff 60 days before the end. Label customers inactive if they made no purchase in the following 60 days. Fit logistic regression only when each class has at least 30 examples, then score current RFM. The UI displays cluster averages. No independent churn calibration or accuracy claim is made.
+
+The 12-month value proxy annualises customer sales over the observed dataset length and multiplies by one minus predicted inactivity risk when available. This simplified estimate ignores margins, acquisition dates, repeated survival and discounting. Use it for exploration only.
