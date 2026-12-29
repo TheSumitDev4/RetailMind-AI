@@ -172,22 +172,10 @@ def inventory(db, lead=7, review=14, service=95, store=None):
     return sorted(result, key=lambda r: (-r["reorder"], r["name"]))
 
 
-def rfm(data, end):
-    df = data.groupby("customer").agg(
-        recency=("day", lambda x: (end - x.max()).days),
-        frequency=("order", "nunique"),
-        monetary=("amount", "sum"),
-    )
-    return df
-
-
 def customers(db):
-    from sklearn.cluster import KMeans
-    from sklearn.preprocessing import StandardScaler
-    from sklearn.linear_model import LogisticRegression
-    from threadpoolctl import threadpool_limits
+    from .retention import report
 
-    start, end = bounds(db)
+    _, end = bounds(db)
     data = pd.DataFrame(
         db.execute(
             select(Sale.customer, Sale.day, Sale.order_id, Sale.qty * Sale.price).where(
@@ -196,62 +184,4 @@ def customers(db):
         ).all(),
         columns=["customer", "day", "order", "amount"],
     )
-    if data.empty:
-        return dict(segments=[], count=0, churn=False)
-    data.amount = data.amount / 100
-    df = rfm(data, end)
-    x = StandardScaler().fit_transform(np.log1p(df))
-    n = min(4, len(np.unique(x, axis=0)))
-    with threadpool_limits(limits=1):
-        km = KMeans(n_clusters=n, n_init=10, random_state=7).fit(x)
-    df["group"] = km.labels_
-    cutoff = end - timedelta(days=60)
-    churn = False
-    if (end - start).days >= 180:
-        past = rfm(data[data.day <= cutoff], cutoff)
-        y = ~past.index.isin(data.loc[data.day > cutoff, "customer"])
-        if min(y.sum(), len(y) - y.sum()) >= 30:
-            model = LogisticRegression().fit(np.log1p(past), y)
-            df["risk"] = model.predict_proba(np.log1p(df[past.columns]))[:, 1]
-            churn = True
-    segments = []
-    daily = df.monetary / ((end - start).days + 1)
-    df["value"] = daily * 365 * (1 - df.risk if churn else 1)
-    for i, group in df.groupby("group"):
-        rec, freq, money = (
-            group.recency.mean(),
-            group.frequency.mean(),
-            group.monetary.mean(),
-        )
-        if rec > max(30, df.recency.median() * 2):
-            name, tip = "At risk", "Send a win-back offer and measure repeat purchases."
-        elif money >= df.monetary.quantile(0.75):
-            name, tip = (
-                "Champions",
-                "Offer early access to new arrivals and referral rewards.",
-            )
-        elif freq >= df.frequency.median():
-            name, tip = "Loyal", "Test bundles with complementary products."
-        else:
-            name, tip = (
-                "Occasional",
-                "Invite customers back with a second-order incentive.",
-            )
-        segments.append(
-            dict(
-                id=int(i) + 1,
-                name=name,
-                count=len(group),
-                recency=round(rec, 1),
-                frequency=round(freq, 1),
-                monetary=round(money, 2),
-                value=round(group.value.mean(), 2),
-                churn=round(group.risk.mean() * 100, 1) if churn else None,
-                tip=tip,
-            )
-        )
-    return dict(
-        count=len(df),
-        churn=churn,
-        segments=sorted(segments, key=lambda x: -x["monetary"]),
-    )
+    return report(data, end)

@@ -588,7 +588,7 @@ export function Customers() {
                 "Recency",
                 "Orders",
                 "Spend",
-                "12-month CLV",
+                "12-month sales estimate",
                 "Churn risk",
               ]}
               rows={d.segments.map((s: any) => [
@@ -602,6 +602,41 @@ export function Customers() {
               ])}
             />
           </div>
+          <section className="panel">
+            <h2>Historical validation</h2>
+            <p className="note">
+              {d.validation?.churn ? (
+                <>
+                  For {number(d.validation.churn.customers)} customers known on{" "}
+                  {fmt(d.validation.churn.origin, true)},{" "}
+                  {d.validation.churn.observed_pct}% placed no order over the
+                  next 60 days. Brier score {d.validation.churn.brier} (lower is
+                  better).{" "}
+                  {d.validation.churn.auc != null && (
+                    <>ROC AUC {d.validation.churn.auc}.</>
+                  )}
+                </>
+              ) : (
+                "Churn validation requires 240 days of identified sales history and enough returning and inactive customers."
+              )}
+            </p>
+            <p className="note">
+              {d.validation?.value ? (
+                <>
+                  For {number(d.validation.value.customers)} customers known on{" "}
+                  {fmt(d.validation.value.origin, true)}, the{" "}
+                  {d.validation.value.adjusted
+                    ? "retention-adjusted"
+                    : "unadjusted"}{" "}
+                  annual estimate missed actual sales by{" "}
+                  {money(d.validation.value.mae)} per customer on average
+                  (absolute error).
+                </>
+              ) : (
+                "Annual value validation requires 180 days of history for at least 30 customers in the cohort and a further 365 days of sales."
+              )}
+            </p>
+          </section>
           <div className="duo">
             <section className="panel">
               <h2>Customer distribution</h2>
