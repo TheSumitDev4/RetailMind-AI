@@ -22,7 +22,7 @@ with httpx.Client(base_url='http://localhost:8100/api/', headers={'X-RetailMind'
 | GET /catalog | Analyst or admin | Dataset dates, stores, products, synthetic flag |
 | GET /dashboard | Analyst or admin | Inclusive start/end ISO dates, optional store. Current and prior totals, daily series, grouped sales. Maximum 730 days |
 | GET /inventory | Analyst or admin | Optional lead 1–60, review 1–90, service 90/95/99 and store. Returns stock, risk, turnover and replenishment |
-| GET /customers | Analyst or admin | Aggregate RFM clusters, value and churn availability |
+| GET /customers | Analyst or admin | Aggregate RFM clusters, value and churn availability, plus nullable validation.churn and validation.value backtests |
 | GET /forecast | Analyst or admin | Optional store and sku. Returns observations, forecasts, metrics and SHAP |
 | GET /runs | Analyst or admin | Portfolio demand drift and latest 50 saved runs |
 | POST /runs | Admin | Optional store and sku fields in JSON, or {}. Returns new version |
@@ -35,6 +35,6 @@ with httpx.Client(base_url='http://localhost:8100/api/', headers={'X-RetailMind'
 
 Errors use a detail message. Codes include 401 for missing or invalid credentials, 403 for role or header failures, 409 for conflicts, 413 for upload size, 422 for invalid inputs or insufficient data, 429 for login throttling, 502 for provider failures and 503 for disabled AI. A processed import can contain rejected rows even with HTTP 200.
 
-GET /api/operations returns demand alerts, product and store groups and facility utilisation. An optional store filters the sales analysis. Facility data always covers the network. The laptop configuration caps the analysis at 3,000 observed product-store pairs per selection.
+GET /api/operations returns demand alerts, product and store groups and facility utilisation. An optional store filters both sales and facility data. Facility reports show nonnegative available_capacity_m3 and overflow_m3 separately. The laptop configuration caps the analysis at 3,000 observed product-store pairs per selection.
 
 PUT /api/operations/size is admin-only. Send kind (capacity or volume), code (store name or SKU respectively), and litres (positive, whole for capacity). The supplied measurement replaces the prior one and creates an audit entry.

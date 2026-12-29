@@ -27,7 +27,21 @@ python tests/test_dashboard_e2e.py
 python -m streamlit run dashboard/app.py --global.developmentMode=false
 ```
 
-## Attribution by module
+## Current implementation
+
+The original RetailSync history remains in Git. The table below describes the **earlier integration** at b3a6eda. The analytics revision replaces the six files that were in `api/retailsync`. RetailMind retains its MIT notices, upstream credit, API contracts and the business rules and methods described below. This is a rewrite within the existing project, which was developed with access to the original sources.
+
+| Current implementation | What changed |
+|---|---|
+| `api/demand.py` | Builds aligned training windows from a daily array and generates forecasts using per-model recursive paths and fixed-origin references. |
+| `api/stock.py` and `api/analytics.py` | Use inverse normal probabilities for safety stock and calculate excess in minor units per snapshot. |
+| `api/alerts.py` | Scores deviations from each pair’s trailing 30 days. The forest learns from standardised and relative deviations before the evaluation window. |
+| `api/groups.py` | Assigns ordered segment IDs, bounds silhouette computation and separates spare capacity from overflow. |
+| `api/retention.py` | Groups customers by purchase history and validates risk and annual sales at separate historical cutoffs. |
+
+For the same seeded Indian stores, all seven aggregate forecasts, their validation metrics and all 100 default inventory rows matched b3a6eda. Demand alerts changed from 53 to 26 on the same 14 dates. This measures sensitivity only. The demo has no labelled ground truth for unusual demand.
+
+## Historical attribution by module
 
 | Original contribution | RetailMind adaptation |
 |---|---|

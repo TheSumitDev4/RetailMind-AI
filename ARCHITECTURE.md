@@ -32,7 +32,9 @@ One same-origin application serves the Vite bundle and REST API. PostgreSQL and 
 | api/main.py, auth.py, db.py | ASGI app, role enforcement, sessions and persistence |
 | api/seed.py, imports.py | Synthetic history and validated ingestion |
 | api/analytics.py, models.py | SQL reporting, simulations, segmentation and model tracking |
-| api/retailsync, api/operations.py | Adapted RetailSync predictors, anomaly ensemble, clustering, capacity and replenishment |
+| api/demand.py, api/stock.py | Forecast features, rolling predictions, reference methods and replenishment policy |
+| api/alerts.py, api/groups.py, api/operations.py | Prior-only demand alerts, clustering, capacity and observation calendars |
+| api/retention.py | Customer cohorts, 60-day risk and annual sales backtests |
 | api/analyst.py | Gemini plans, trusted computation and recommendations |
 | web/src | Shell, dashboard, science, management and shared controls |
 | migrations, tests, scripts | Schema evolution, regression coverage and reproducibility |

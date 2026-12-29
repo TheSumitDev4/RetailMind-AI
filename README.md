@@ -46,8 +46,8 @@ The seeded history is **synthetic**. It contains 47,990 single-line orders for 2
 1. Compare Mumbai revenue with the previous 30 days. Toggle the comparison series, click a category and export product results.
 2. In Demand forecast, select a product and compare five baselines with random forest and XGBoost. Check the validation table before changing methods.
 3. In Operations, inspect unusual demand, product and store groups and warehouse capacity. Raise lead time and service level in Inventory. Filter to stockout risk and export the calculated quantities.
-4. Review RFM segments and estimated retention in Customers. Open Model monitoring for drift, metrics and the MLflow run identifier.
-5. Sign in as admin to train a version, add an analyst or load CSV/XLSX. [Data contracts and public dataset](docs/DATA.md) describe a separate reproducible UK example.
+4. Review RFM segments, inactivity risk and historical checks in Customers. Open Model monitoring for drift, metrics and the MLflow run identifier.
+5. Sign in as admin to train a version, add an analyst or load CSV/XLSX. [Data contracts and public dataset](docs/DATA.md) describe two reproducible UK examples with isolated GBP storage.
 6. Optional Gemini access requires GEMINI_API_KEY on the server, a named account and a restart. Review the data-sharing details in [architecture](ARCHITECTURE.md).
 
 ![Demand forecast and validation](docs/forecast.png)
@@ -67,7 +67,7 @@ npm --prefix web run build
 node web/check.mjs
 ```
 
-The browser check also exercises admin navigation if ADMIN_PASSWORD is present in the shell environment. Set CHROMIUM_PATH to use an installed Chromium. The check saves synthetic forecast and operations screenshots. GitHub Actions tests PostgreSQL, builds both layers and packages a Docker image as a workflow artifact for v-prefixed tags. No external deployment runs automatically.
+The browser check also exercises admin navigation if ADMIN_PASSWORD is present in the shell environment. Set CHROMIUM_PATH to use an installed Chromium. The check saves synthetic forecast and operations screenshots. GitHub Actions tests PostgreSQL, checks the embedded SQLite preview, starts the Docker Compose stack and runs browser tests against the container. It also packages a Docker image for v-prefixed tags. No external deployment runs automatically.
 
 ## Scope
 

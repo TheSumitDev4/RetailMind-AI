@@ -26,3 +26,20 @@ AC-100-1,AC-100,2025-02-17,Pune,KT-9,Cotton Kurta,Fashion,C-005,2,1299.00,760.00
 Run `python scripts/uci.py` with the project environment activated. The script downloads the archive, verifies its SHA-256 digest and produces data/uci.csv. To supply the archive yourself use `python scripts/uci.py path/to/online-retail.zip`. Upload the output into an **isolated GBP database** with both demo switches off. Set DATABASE_URL and DATA_DIR separately from the India workspace.
 
 The converter selects positive UK orders, the first 25 eligible product codes, at most 750 lines per code, and one consistent label per SKU. It rounds prices to pennies, assigns UK Online and Gifts labels, and estimates cost as 65% of price. The public source includes neither actual costs nor closing stock. Profit is illustrative and inventory remains empty. The verified sample has 9,305 lines, including 1,584 without customer identifiers. The public archive and generated CSV are excluded from Git.
+
+## Two-year customer validation
+
+The [Online Retail II dataset](https://archive.ics.uci.edu/dataset/502/online+retail+ii) by Daqing Chen (UCI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) covers a UK retailer. Keep GBP and INR data in separate workspaces. From the repository root with the Python 3.12 environment active, run the following commands.
+
+```sh
+python scripts/uci_cohort.py
+python -m scripts.validate_cohort
+```
+
+The converter verifies the source archive checksum and reads both worksheets in streaming mode. An existing archive can be supplied as the first argument. It uses the second worksheet from 1 December 2010 to avoid the overlapping dates. It samples UK customers whose numeric ID is divisible by eight, gives them local codes and retains sales with numeric invoice IDs, product codes starting with a digit, a description, 1–200 units and positive prices within the import limit. The first description per SKU is retained. The store and category are assigned labels. Unit cost is assumed to be 65% of price. There is no inventory data. Returns and cancellations are excluded.
+
+The files under `data/uci-ii/` contain at most 18,000 rows each. The second command runs in a fresh process and uses a temporary SQLite database, generated admin credentials and the actual upload API. It imports every part twice, checks duplicate counts and confirms the absence of fabricated stock. It prints only aggregate forecast and customer results. Keep the local files private. For interactive use, load the parts in order in a new GBP workspace with both demo flags disabled.
+
+### Observed results
+
+The sample yielded 82,945 lines and 661 identified customers. On 10 October 2011 the 60-day inactivity backtest covered 619 customers. Observed inactivity was 64.3%, ROC AUC was 0.746 and Brier score was 0.1964. At the 9 December 2010 cutoff, 478 customers were eligible for the annual value check. The retention-adjusted sales estimate had mean absolute error of £801.16 per customer. The lowest validation MAE for aggregate daily units was 908.755 for random forest (44.83% WAPE). These substantial errors warrant further validation before purchase or marketing decisions. Results apply to this UK sample only.
