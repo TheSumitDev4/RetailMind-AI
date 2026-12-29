@@ -8,7 +8,8 @@ from openpyxl import Workbook
 from api.db import cfg
 from api.seed import END
 from api.imports import FIELDS
-from api.models import features, scores, drift, demand, predict
+from api.models import scores, drift, demand
+from api.demand import features, rollout, references
 from api.analyst import Plan, calculate, graph
 from api.analytics import overview
 
@@ -94,7 +95,8 @@ def test_recursive_uses_only_prior_predictions(db):
 
     m = Spy()
     start, y = demand(db)
-    values, _ = predict(m, y[:-14], start)
+    rollout(m, y[:-14], start)
+    values = references(y[:-14])
     assert m.inputs[0][0] == y[-15] and m.inputs[1][0] == 999
     assert values["Weekly naive"] == list(y[-21:-14]) * 2
 

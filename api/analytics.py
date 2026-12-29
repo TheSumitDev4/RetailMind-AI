@@ -3,7 +3,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, func, distinct, BigInteger
 import pandas as pd
 import numpy as np
-from .retailsync import reorder
+from .stock import plan
 from .db import Product, Store, Sale, Stock, Batch
 
 
@@ -153,7 +153,7 @@ def inventory(db, lead=7, review=14, service=95, store=None):
         x, name = samples[-1]
         units, cost = history.get(key, (np.zeros(30), np.zeros(30)))
         mean = units.mean()
-        decision = reorder.plan(x.units, mean, units.std(ddof=1), lead, review, service)
+        decision = plan(x.units, mean, units.std(ddof=1), lead, review, service)
         avg = np.mean([s.units * s.cost for s, _ in samples])
         result.append(
             dict(
@@ -163,16 +163,12 @@ def inventory(db, lead=7, review=14, service=95, store=None):
                 as_of=x.day,
                 units=x.units,
                 **decision,
-                cost_price=x.cost,
+                excess=max(x.units - decision["target"], 0) * x.cost / 100,
                 turnover=round(float(cost.sum() / avg), 2)
                 if avg and len(samples) > 1
                 else None,
             )
         )
-    if result:
-        for row, amount in zip(result, reorder.excess(pd.DataFrame(result))):
-            row["excess"] = amount
-            row.pop("cost_price")
     return sorted(result, key=lambda r: (-r["reorder"], r["name"]))
 
 

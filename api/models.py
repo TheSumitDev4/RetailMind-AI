@@ -7,15 +7,7 @@ from threading import Lock
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import numpy as np
-import pandas as pd
-from .retailsync.baselines import (
-    BaselineMeanPredictor,
-    MovingAveragePredictor,
-    NaivePredictor,
-)
-from .retailsync.utils import compute_smape_batch
-
-REVISION = 2
+from .demand import FEATURES, PARAMS, WINDOW, candidates, smape
 from fastapi import HTTPException, APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select, func
@@ -25,23 +17,7 @@ from .auth import current, admin, audit
 
 router = APIRouter()
 gate = Lock()
-FEATURES = [
-    "Yesterday",
-    "One week ago",
-    "Two weeks ago",
-    "7-day mean",
-    "28-day mean",
-    "Weekday",
-]
-WINDOW = 14
-PARAMS = dict(
-    n_estimators=72,
-    max_depth=3,
-    learning_rate=0.08,
-    n_jobs=1,
-    random_state=7,
-    tree_method="hist",
-)
+REVISION = 3
 
 
 class Scope(BaseModel):
@@ -69,55 +45,6 @@ def demand(db, store=None, sku=None):
     )
 
 
-def features(y, day):
-    return [y[-1], y[-7], y[-14], np.mean(y[-7:]), np.mean(y[-28:]), day.weekday()]
-
-
-def fit(y, start, forest=False):
-    from xgboost import XGBRegressor
-
-    x = np.array(
-        [features(y[i - 28 : i], start + timedelta(days=i)) for i in range(28, len(y))]
-    )
-    if forest:
-        from sklearn.ensemble import RandomForestRegressor
-
-        # RetailSync demand_forecaster.train with a smaller CPU budget.
-        return RandomForestRegressor(
-            n_estimators=40,
-            max_depth=10,
-            min_samples_split=10,
-            min_samples_leaf=5,
-            random_state=42,
-            n_jobs=1,
-        ).fit(x, np.array(y[28:]))
-    return XGBRegressor(**PARAMS).fit(x, np.array(y[28:]))
-
-
-def predict(model, y, start):
-    buf = list(y)
-    rows = []
-    for step in range(WINDOW):
-        x = features(buf, start + timedelta(days=len(buf)))
-        rows.append(x)
-        buf.append(max(0.0, float(model.predict(np.array([x]))[0])))
-    frame = pd.DataFrame(
-        {
-            "demand_lag_1d": [y[-1]] * WINDOW,
-            "demand_rolling_mean_7d": [np.mean(y[-7:])] * WINDOW,
-        }
-    )
-    # With a fixed origin the last observed value and moving mean are held fixed.
-    return {
-        "Weekly naive": list(y[-7:]) * 2,
-        "28-day mean": [float(np.mean(y[-28:]))] * WINDOW,
-        "Historical mean": BaselineMeanPredictor().fit(None, y).predict(frame).tolist(),
-        "Last value": NaivePredictor().predict(frame).tolist(),
-        "7-day mean": MovingAveragePredictor().predict(frame).tolist(),
-        "XGBoost": buf[-WINDOW:],
-    }, rows
-
-
 def scores(actual, pred):
     actual = np.asarray(actual)
     e = np.abs(actual - pred)
@@ -137,14 +64,6 @@ def drift(y):
         shift=round(shift, 3),
         flag=shift >= 0.5,
     )
-
-
-def candidates(start, y):
-    model = fit(y, start)
-    values, x = predict(model, y, start)
-    forest = fit(y, start, forest=True)
-    values["Random forest"] = predict(forest, y, start)[0]["XGBoost"]
-    return values, x, model, forest
 
 
 def benchmark(start, y):
@@ -173,10 +92,7 @@ def benchmark(start, y):
     result = dict(
         metrics=metrics,
         revision=REVISION,
-        smape={
-            k: round(float(compute_smape_batch(np.array(y[-28:]), np.array(v))), 2)
-            for k, v in errors.items()
-        },
+        smape={k: smape(y[-28:], v) for k, v in errors.items()},
         winner=winner,
         history=history,
         future=future,
@@ -220,6 +136,7 @@ def track(result, model, scope, batch_id):
             **PARAMS,
             **scope.model_dump(),
             "batch": batch_id,
+            "revision": REVISION,
             "horizon": WINDOW,
         }.items():
             client.log_param(rid, key, str(value))

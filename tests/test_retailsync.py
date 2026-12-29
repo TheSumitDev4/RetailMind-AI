@@ -8,8 +8,8 @@ from api.db import Sale
 from api.seed import END
 from api.retailsync.detection import detect
 from api.retailsync.segments import cluster
-from api.retailsync.reorder import plan
-from api.retailsync.baselines import NaivePredictor
+from api.stock import plan
+from api.demand import references
 import numpy as np
 
 
@@ -41,8 +41,8 @@ def test_comparable_horizons(demo):
     for day in result["future"]:
         assert day["Last value"] == result["history"][-1]["actual"]
         assert all(day[k] >= 0 for k in result["metrics"])
-    with pytest.raises(TypeError):
-        NaivePredictor().predict(np.zeros((5, 3)))
+    with pytest.raises(ValueError):
+        references(np.zeros((5, 3)))
 
 
 def test_anomalies_never_see_later_days():
