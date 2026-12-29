@@ -43,3 +43,13 @@ The files under `data/uci-ii/` contain at most 18,000 rows each. The second comm
 ### Observed results
 
 The sample yielded 82,945 lines and 661 identified customers. On 10 October 2011 the 60-day inactivity backtest covered 619 customers. Observed inactivity was 64.3%, ROC AUC was 0.746 and Brier score was 0.1964. At the 9 December 2010 cutoff, 478 customers were eligible for the annual value check. The retention-adjusted sales estimate had mean absolute error of £801.16 per customer. The lowest validation MAE for aggregate daily units was 908.755 for random forest (44.83% WAPE). These substantial errors warrant further validation before purchase or marketing decisions. Results apply to this UK sample only.
+
+## India retail prices
+
+Open **India prices** for actual monthly retail observations from the [World Food Programme India food prices dataset](https://data.humdata.org/dataset/wfp-food-prices-for-india), published via HDX under [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/). The source credits include the Government of India’s Department of Consumer Affairs and FAO. WFP does not endorse this application.
+
+RetailMind includes 4,799 observations across 38 commodities and five zones from August 2023 through October 2026. Some products have shorter histories. These are historical INR/kg prices, independent of the workspace currency, stock and sales. The snapshot contains no order, customer, margin or demand data. It cannot validate Indian sales predictions. The dashboard’s shop transactions are still synthetic until you set up a separate workspace with your own records.
+
+Run `python scripts/india_prices.py` to rebuild the local snapshot from HDX, or supply the path to the original CSV. The converter selects actual retail INR/kg entries for five named zones, checks uniqueness by commodity, region and month and converts prices to whole paise. The source file’s SHA-256 is recorded in `api/india_prices.json`. Review the dataset and date range before replacing the pinned snapshot, update the snapshot tests, and restart the API or rebuild the image. No network access is required to browse the bundled data.
+
+Each chart shows up to the selected number of months. The comparison table uses the last recorded month for the selected commodity. Changes use the exact previous month and the same month one year earlier. A missing observation leaves a gap. CSV exports include units, source, attribution and licence.

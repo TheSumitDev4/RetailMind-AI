@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import {
+  MapPin,
   LayoutDashboard,
   Activity,
   TrendingUp,
@@ -45,7 +46,8 @@ const links = [
   ["inventory", "Inventory", Package],
   ["customers", "Customers", Users],
   ["operations", "Operations", Activity],
-  ["analyst", "AI analyst", Sparkles, "Intelligence"],
+  ["markets", "India prices", MapPin, "Intelligence"],
+  ["analyst", "AI analyst", Sparkles],
   ["models", "Model monitoring", ChartNoAxesCombined],
   ["imports", "Data imports", Database, "Workspace"],
   ["admin", "Administration", ShieldCheck],

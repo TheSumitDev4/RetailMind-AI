@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
-from . import auth, analytics, models, imports, analyst, operations
+from . import auth, analytics, models, imports, analyst, operations, markets
 from .db import Session, cfg, database
 from .seed import seed, seed_capacity
 
@@ -79,7 +79,13 @@ def health():
 
 
 app.include_router(auth.router, prefix="/api")
-for router in (models.router, imports.router, analyst.router, operations.router):
+for router in (
+    models.router,
+    imports.router,
+    analyst.router,
+    operations.router,
+    markets.router,
+):
     app.include_router(router, prefix="/api")
 
 
