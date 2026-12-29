@@ -1,0 +1,12 @@
+*
+!web
+!web/**
+web/node_modules
+web/dist
+!api
+!api/**
+!migrations
+!migrations/**
+**/__pycache__
+!requirements.txt
+!alembic.ini

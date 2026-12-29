@@ -1,0 +1,48 @@
+name: Verify and package
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: retail_test
+          POSTGRES_USER: retail_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U retail_test -d retail_test"
+          --health-interval 5s --health-timeout 4s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json}
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://retail_test@127.0.0.1:5432/retail_test
+      - run: npm ci && npm test && npm run build && npx playwright install --with-deps chromium
+        working-directory: web
+      - run: |
+          python scripts/configure.py
+          python -m api.init
+          python -m uvicorn api.main:app --port 8100 &
+          trap 'kill $!' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8100/api/health
+          node web/check.mjs
+      - run: docker compose build app
+      - name: Package tagged image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: docker save "$(docker compose config --images | grep -v ^postgres)" | gzip > retailmind.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: retailmind-image
+          path: retailmind.tar.gz
