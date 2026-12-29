@@ -7,7 +7,11 @@ export default defineConfig({
     license: { fileName: "dependencies.md" },
     rollupOptions: {
       output: {
-        manualChunks: { charts: ["recharts"], layout: ["@radix-ui/react-dialog", "lucide-react"] },
+        manualChunks: {
+          charts: ["recharts"],
+          layout: ["@radix-ui/react-dialog", "lucide-react"],
+          store: ["@reduxjs/toolkit"],
+        },
       },
     },
   },

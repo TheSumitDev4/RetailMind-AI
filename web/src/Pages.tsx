@@ -1,3 +1,4 @@
+import Operations from "./Operations";
 import { useState } from "react";
 import {
   Sparkles,
@@ -382,6 +383,7 @@ function Analyst({ user, go }: PageProps) {
 }
 export const pages: Record<string, React.ComponentType<PageProps>> = {
   forecast: Forecast,
+  operations: Operations,
   inventory: Inventory,
   customers: Customers,
   models: Models,

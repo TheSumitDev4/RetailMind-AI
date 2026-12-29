@@ -2,8 +2,8 @@ from alembic import command
 from alembic.config import Config
 from .db import cfg, Session, Run
 from .auth import bootstrap
-from .seed import seed
-from .models import train, Scope
+from .seed import seed, seed_capacity
+from .models import train, Scope, REVISION
 from sqlalchemy import select
 
 
@@ -13,7 +13,14 @@ def initialize():
         bootstrap(db)
         if cfg.seed_demo:
             seed(db)
-            if not db.scalar(select(Run.id).limit(1)):
+            seed_capacity(db)
+            last = db.scalar(
+                select(Run)
+                .where(Run.sku == None, Run.store == None)
+                .order_by(Run.id.desc())
+                .limit(1)
+            )
+            if not last or last.result.get("revision") != REVISION:
                 from .analytics import bounds
 
                 a, b = bounds(db)

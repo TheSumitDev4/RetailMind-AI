@@ -129,3 +129,17 @@ class Run(Base):
     batch_id: Mapped[int] = mapped_column(ForeignKey("batches.id"))
     mlflow_id: Mapped[str] = mapped_column(unique=True)
     result: Mapped[dict] = mapped_column(JSON)
+
+
+class Facility(Base):
+    """One stockroom per location. Capacity and unit volumes use litres."""
+
+    __tablename__ = "facilities"
+    store: Mapped[str] = mapped_column(ForeignKey("stores.name"), primary_key=True)
+    capacity_l: Mapped[int]
+
+
+class Packaging(Base):
+    __tablename__ = "packaging"
+    sku: Mapped[str] = mapped_column(ForeignKey("products.sku"), primary_key=True)
+    volume_l: Mapped[float]

@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from sqlalchemy import select, func, distinct, BigInteger
 import pandas as pd
 import numpy as np
+from .retailsync import reorder
 from .db import Product, Store, Sale, Stock, Batch
 
 
@@ -152,25 +153,8 @@ def inventory(db, lead=7, review=14, service=95, store=None):
         x, name = samples[-1]
         units, cost = history.get(key, (np.zeros(30), np.zeros(30)))
         mean = units.mean()
-        ss = int(
-            np.ceil(
-                {90: 1.282, 95: 1.645, 99: 2.326}[service]
-                * units.std(ddof=1)
-                * np.sqrt(lead)
-            )
-        )
-        point = int(np.ceil(lead * mean)) + ss
-        target = int(np.ceil((lead + review) * mean)) + ss
+        decision = reorder.plan(x.units, mean, units.std(ddof=1), lead, review, service)
         avg = np.mean([s.units * s.cost for s, _ in samples])
-        risk = (
-            "Out of stock"
-            if not x.units
-            else "Stockout risk"
-            if x.units <= point
-            else "Overstock"
-            if x.units > target * 1.5
-            else "Healthy"
-        )
         result.append(
             dict(
                 name=name,
@@ -178,15 +162,17 @@ def inventory(db, lead=7, review=14, service=95, store=None):
                 sku=x.sku,
                 as_of=x.day,
                 units=x.units,
-                safety=ss,
-                point=point,
-                reorder=max(0, target - x.units) if x.units <= point else 0,
-                risk=risk,
+                **decision,
+                cost_price=x.cost,
                 turnover=round(float(cost.sum() / avg), 2)
                 if avg and len(samples) > 1
                 else None,
             )
         )
+    if result:
+        for row, amount in zip(result, reorder.excess(pd.DataFrame(result))):
+            row["excess"] = amount
+            row.pop("cost_price")
     return sorted(result, key=lambda r: (-r["reorder"], r["name"]))
 
 

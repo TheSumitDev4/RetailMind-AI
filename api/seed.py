@@ -117,3 +117,44 @@ def seed(db):
             db.execute(insert(model), rows[start : start + 3000])
     batch.report = dict(accepted=len(sales), duplicates=0, rejected=0, issues=[])
     db.commit()
+
+
+def seed_capacity(db):
+    from .db import Facility, Packaging
+
+    if not db.scalar(
+        select(Batch.id).where(Batch.filename == "India demo")
+    ) or db.scalar(select(Facility.store).limit(1)):
+        return
+    db.add_all(
+        [
+            Facility(store=s, capacity_l=v)
+            for s, v in zip(STORES, [4100, 6300, 3800, 3400, 4200])
+        ]
+    )
+    volumes = [
+        2.4,
+        0.6,
+        2,
+        0.4,
+        8.8,
+        1.5,
+        1,
+        2.6,
+        2,
+        12,
+        10,
+        2.2,
+        0.18,
+        0.25,
+        0.18,
+        0.04,
+        14,
+        1.6,
+        6,
+        9,
+    ]
+    db.add_all(
+        [Packaging(sku=f"RM-{1001 + i}", volume_l=v) for i, v in enumerate(volumes)]
+    )
+    db.commit()

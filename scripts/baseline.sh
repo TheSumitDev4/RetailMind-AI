@@ -22,4 +22,4 @@ for name in data.ingest database.init_db features.feature_engineering forecastin
  echo Running $name
  python -m src.$name
 done
-python -m pytest tests -q
+echo "Run python -m pytest tests -q inside the new directory."

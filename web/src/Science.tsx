@@ -100,7 +100,7 @@ function Scores({ data }: { data: any }) {
         <p className="note">Two 14-day windows · lowest MAE wins</p>
       </div>
       <Table
-        heads={["Model", "MAE", "RMSE", "WAPE"]}
+        heads={["Model", "MAE", "RMSE", "WAPE", "sMAPE"]}
         rows={Object.keys(data.metrics).map((k) => {
           const m = data.metrics[k];
           return [
@@ -111,6 +111,7 @@ function Scores({ data }: { data: any }) {
             m.mae,
             m.rmse,
             m.wape == null ? "—" : m.wape + "%",
+            data.smape?.[k] != null ? data.smape[k] + "%" : "—",
           ];
         })}
       />
@@ -359,8 +360,8 @@ export function Models({ cat, user }: PageProps) {
               product={choose}
             />
             <p>
-              This will validate all three methods, save the XGBoost artifact
-              and use the new version for this scope.
+              This will validate all forecasting methods, save the XGBoost and
+              random forest artifacts and use the new version for this scope.
             </p>
             {error && <p role="alert">{error}</p>}
             <Button disabled={busy} onClick={train}>
@@ -381,6 +382,8 @@ type Stock = {
   point: number;
   safety: number;
   reorder: number;
+  coverage: number | null;
+  excess: number;
   turnover: number | null;
   risk: string;
   as_of: string;
@@ -491,6 +494,7 @@ export function Inventory({ cat }: PageProps) {
                 "Out of stock",
                 "Stockout risk",
                 "Overstock",
+                "No recent sales",
                 "Healthy",
               ]}
             />
@@ -505,7 +509,8 @@ export function Inventory({ cat }: PageProps) {
             <div className="px-6 pb-4 text-muted">
               {rows.length} items ·{" "}
               {number(rows.reduce((sum, x) => sum + x.reorder, 0))} units
-              recommended
+              recommended · {money(rows.reduce((sum, x) => sum + x.excess, 0))}{" "}
+              above target at cost
             </div>
             <Table
               heads={[
@@ -516,6 +521,8 @@ export function Inventory({ cat }: PageProps) {
                 "Safety stock",
                 "Reorder point",
                 "Turnover",
+                "Cover (days)",
+                "Excess value",
                 "Status",
                 "Order qty",
               ]}
@@ -527,6 +534,8 @@ export function Inventory({ cat }: PageProps) {
                 r.safety,
                 r.point,
                 r.turnover == null ? "—" : r.turnover + "×",
+                r.coverage ?? "—",
+                money(r.excess),
                 <span
                   className={
                     r.risk === "Healthy"

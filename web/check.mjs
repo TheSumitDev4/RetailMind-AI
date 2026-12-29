@@ -35,6 +35,7 @@ try {
   await choose("Product", "RM-1001");
   await visible("On-demand estimate");
   await choose("Model", "XGBoost");
+  await page.waitForTimeout(450);
   await page.screenshot({ path: "docs/forecast.png" });
   await click("Inventory");
   await visible("Reorder simulator");
@@ -42,6 +43,23 @@ try {
   await choose("Status", "Overstock");
   await visible("units recommended");
   await click("Reset assumptions");
+  await click("Operations");
+  await visible("unusual demand events");
+  await choose("Direction", "Spike");
+  await click("Store segments");
+  await visible("Silhouette score");
+  await click("Product segments");
+  await visible("Demand CV");
+  await click("Warehouses");
+  await visible("Warehouse utilisation");
+  await click("Demand alerts");
+  await choose("Direction", "");
+  await page
+    .locator(".recharts-bar-rectangle")
+    .first()
+    .waitFor({ state: "attached" });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "docs/operations.png" });
   await click("Customers");
   await visible("Segment recommendations");
   await page.locator("nav").getByText("AI analyst").click();
@@ -78,6 +96,7 @@ try {
       "dashboard",
       "forecast",
       "inventory",
+      "operations",
       "customers",
       "models",
       "imports",

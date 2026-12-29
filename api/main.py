@@ -6,9 +6,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
-from . import auth, analytics, models, imports, analyst
+from . import auth, analytics, models, imports, analyst, operations
 from .db import Session, cfg, database
-from .seed import seed
+from .seed import seed, seed_capacity
 
 
 @asynccontextmanager
@@ -17,6 +17,7 @@ async def lifespan(app):
         auth.bootstrap(db)
         if cfg.seed_demo:
             seed(db)
+            seed_capacity(db)
     yield
 
 
@@ -56,7 +57,7 @@ def health():
 
 
 app.include_router(auth.router, prefix="/api")
-for router in (models.router, imports.router, analyst.router):
+for router in (models.router, imports.router, analyst.router, operations.router):
     app.include_router(router, prefix="/api")
 
 

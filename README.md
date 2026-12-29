@@ -1,13 +1,15 @@
 # RetailMind AI
 **Intelligent Retail Analytics & Decision Platform**
 
+Built with [RetailSync AI V2](docs/FOUNDATION.md), copyright (c) 2026 RetailSync AI, under the [MIT license](LICENSE). See the foundation report for original contributions, baseline results and changes.
+
 A store manager can spot a sales change, compare demand estimates, simulate a supplier delay and export a replenishment list. An administrator can load sales, manage analysts and version forecasts. The application works offline after installation with Gemini disabled.
 
 ![RetailMind India dashboard](docs/dashboard.png)
 
 ## Start the private demo
 
-Use Docker with Compose v2, Python 3 for the configuration helper and a 64-bit x86 machine. Run commands at the repository root.
+For the verified local route, see Native setup below. For the container option use Docker with Compose v2, Python 3 for the configuration helper and a 64-bit x86 machine. Run commands at the repository root.
 
 ```sh
 python3 scripts/configure.py
@@ -42,8 +44,8 @@ During development, run `npm --prefix web run dev` alongside the API. Vite proxi
 The seeded history is **synthetic**. It contains 47,990 single-line orders for 20 products in Mumbai, Bengaluru, New Delhi, Hyderabad and Pune. The 420 business days run from 7 October 2025 through 30 November 2026. Deterministic traffic increases near Diwali and Independence Day are simulation inputs. Prices are INR. The UI uses lakh and crore grouping, local date conventions and IST audit timestamps.
 
 1. Compare Mumbai revenue with the previous 30 days. Toggle the comparison series, click a category and export product results.
-2. In Demand forecast, select a product and compare the two baselines with XGBoost. Check the validation table before changing methods.
-3. Raise lead time and service level in Inventory. Filter to stockout risk and export the calculated quantities.
+2. In Demand forecast, select a product and compare five baselines with random forest and XGBoost. Check the validation table before changing methods.
+3. In Operations, inspect unusual demand, product and store groups and warehouse capacity. Raise lead time and service level in Inventory. Filter to stockout risk and export the calculated quantities.
 4. Review RFM segments and estimated retention in Customers. Open Model monitoring for drift, metrics and the MLflow run identifier.
 5. Sign in as admin to train a version, add an analyst or load CSV/XLSX. [Data contracts and public dataset](docs/DATA.md) describe a separate reproducible UK example.
 6. Optional Gemini access requires GEMINI_API_KEY on the server, a named account and a restart. Review the data-sharing details in [architecture](ARCHITECTURE.md).
@@ -65,7 +67,7 @@ npm --prefix web run build
 node web/check.mjs
 ```
 
-The browser check also exercises admin navigation if ADMIN_PASSWORD is present in the shell environment. Set CHROMIUM_PATH to use an installed Chromium. The check saves a synthetic forecast screenshot. GitHub Actions tests PostgreSQL, builds both layers and packages a Docker image as a workflow artifact for v-prefixed tags. No external deployment runs automatically.
+The browser check also exercises admin navigation if ADMIN_PASSWORD is present in the shell environment. Set CHROMIUM_PATH to use an installed Chromium. The check saves synthetic forecast and operations screenshots. GitHub Actions tests PostgreSQL, builds both layers and packages a Docker image as a workflow artifact for v-prefixed tags. No external deployment runs automatically.
 
 ## Scope
 

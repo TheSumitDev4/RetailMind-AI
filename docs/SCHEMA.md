@@ -28,3 +28,5 @@ erDiagram
 Store integer minor units (paise or pence). The API returns major currency units. Multiple lines share a globally unique order identifier. Distinct orders may span categories. Dates are local sales dates. Audit timestamps are UTC in storage. See api/db.py and migrations/versions for exact types.
 
 Apply migrations with `alembic upgrade head`. Generate a draft with `alembic revision --autogenerate -m change_name`, review it and test against a disposable copy before deployment.
+
+Migration 325ea87c6943 adds facilities, keyed by store with integer capacity_l, and packaging, keyed by SKU with floating volume_l. These are current measurements. Occupied cubic metres equal the sum of units times litres per unit divided by 1,000.

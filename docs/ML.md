@@ -4,14 +4,18 @@
 
 Daily unit sales are grouped at the requested store and SKU scope. The series starts at the first observed sale in that scope and ends at the last business date in the dataset. Missing days are filled with zero. This assumes complete daily feeds. A minimum of 112 calendar days and a maximum of 730 are used.
 
-Two expanding-window folds reserve the last 28 days. Each fold trains only through its origin and predicts the next 14 days. For the second fold the first 14 actuals are now historical. XGBoost uses lags 1, 7 and 14, trailing 7- and 28-day averages, and weekday. All lag and rolling inputs precede the target. Within a fold predicted units are appended recursively, with negative predictions clipped at zero. Baselines repeat the last week or the trailing 28-day mean. The model uses 72 histogram trees, depth 3, learning rate 0.08, one CPU thread and seed 7.
+Two expanding-window folds reserve the last 28 days. Each fold trains only through its origin and predicts the next 14 days. For the second fold the first 14 actuals are now historical. XGBoost uses lags 1, 7 and 14, trailing 7- and 28-day averages, and weekday. All lag and rolling inputs precede the target. Within a fold predicted units are appended recursively, with negative predictions clipped at zero. Baselines use the historical mean, last value, weekly repetition, and 7- and 28-day means. A 40-tree random forest with maximum depth 10 uses the same lag features and recursive horizon as XGBoost. The model uses 72 histogram trees, depth 3, learning rate 0.08, one CPU thread and seed 7.
 
-MAE is mean absolute unit error, RMSE is the square root of mean squared unit error, and WAPE is 100 times the sum of absolute errors divided by total actual units. WAPE is unavailable if actual volume is zero. Metrics pool both folds. The lowest MAE determines the default forecast. The same folds select and compare methods, so these scores are validation estimates, not independent estimates of future generalisation.
+sMAPE averages twice the absolute error divided by the sum of absolute values, excluding pairs of zeros. MAE is mean absolute unit error, RMSE is the square root of mean squared unit error, and WAPE is 100 times the sum of absolute errors divided by total actual units. WAPE is unavailable if actual volume is zero. Metrics pool both folds. The lowest MAE determines the default forecast. The same folds select and compare methods, so these scores are validation estimates, not independent estimates of future generalisation.
 
 The following results came from a fresh synthetic India run at 30 November 2026, aggregated across all stores and products.
 
 | Method | MAE | RMSE | WAPE |
 |---|---:|---:|---:|
+| Last value | 37.571 | 49.479 | 18.26% |
+| 7-day mean | 40.980 | 53.095 | 19.91% |
+| Historical mean | 67.657 | 75.325 | 32.88% |
+| Random forest | 43.787 | 52.832 | 21.28% |
 | Weekly naive | 40.714 | 51.437 | 19.78% |
 | 28-day mean | 43.013 | 56.953 | 20.90% |
 | XGBoost | 46.190 | 54.506 | 22.45% |
@@ -20,7 +24,7 @@ The application computes metrics afresh for each scope. The final XGBoost fit us
 
 ## Tracking
 
-An admin retrain logs parameters, validation metrics, winner, model binary (demand.ubj) and evaluation.json with MLflow under DATA_DIR/mlruns. The SQL run ID versions the report. A saved result is reused only for its scope and latest batch. Other scopes are calculated on demand with a bounded 32-entry memory cache. The API serves computed results, without deserialising uploaded models. File-based MLflow is pinned for a lightweight local workflow. Back up both stores.
+An admin retrain logs parameters, validation metrics, winner, tree artifacts (demand.ubj and forest.joblib) and evaluation.json with MLflow under DATA_DIR/mlruns. The SQL run ID versions the report. A saved result is reused only for its scope, pipeline revision and latest batch. Other scopes are calculated on demand with a bounded 32-entry memory cache. The API serves computed results, without deserialising uploaded models. File-based MLflow is pinned for a lightweight local workflow. Back up both stores.
 
 The drift signal compares the last 28 days with the preceding 84. The absolute mean change is divided by the larger of one unit and the reference population standard deviation. A result of 0.5 or more prompts review. This heuristic does not identify causes or trigger retraining. Inspect seasonality and missing feeds first.
 
@@ -41,3 +45,11 @@ RFM features are days since last purchase, distinct order count and cumulative s
 If history spans at least 180 days, compute historical RFM at a cutoff 60 days before the end. Label customers inactive if they made no purchase in the following 60 days. Fit logistic regression only when each class has at least 30 examples, then score current RFM. The UI displays cluster averages. No independent churn calibration or accuracy claim is made.
 
 The 12-month value proxy annualises customer sales over the observed dataset length and multiplies by one minus predicted inactivity risk when available. This simplified estimate ignores margins, acquisition dates, repeated survival and discounting. Use it for exploration only.
+
+## Operations
+
+The 14 most recent dates are scored using up to 120 calendar days. Within each observed store and SKU pair, require 30 previous daily observations. Use a shifted Z-score with a one-unit standard deviation floor and a 1.5 IQR fence. Train the 64-tree Isolation Forest on earlier rows only when at least 100 eligible examples exist. Flag at least two votes. These signals identify unusual demand for investigation. They have no fraud or causal interpretation.
+
+Product and store K-means use the latest 28 days of observed history, total revenue, mean daily demand, coefficient of variation and zero-sales frequency. Gaps after first observation within the window are treated as zero. For each segment type, select k from 2 through 5 as sample size permits by silhouette score. A single fallback group has no silhouette score. Capacity groups use utilisation, quantity and distinct SKU count. Only sites with a configured capacity and package volumes for all reported closing items appear. Above 80% utilisation is high, 50–80% is medium. These are policy thresholds.
+
+![Operations](operations.png)

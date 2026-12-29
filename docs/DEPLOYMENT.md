@@ -1,0 +1,19 @@
+# Deployment and operations
+
+## Private laptop
+
+Follow the [README](../README.md). The native process with SQLite is the smallest setup. For PostgreSQL use Docker Compose v2 with BuildKit and Linux x86-64. Reserve a few GB of free disk for image layers and dependencies. The first pipeline run can take longer than subsequent launches. Allow only one application process to initialise a database at a time.
+
+## Managed host
+
+1. Provision PostgreSQL 16, a persistent writable data directory, a TLS reverse proxy and a secrets manager. Keep database traffic private. Use a least-privilege runtime role and a separate migration role for production. The bundled Compose user is for development.
+2. Set SEED_DEMO=false, DEMO_ACCESS=false, SECURE_COOKIE=true and CURRENCY=INR before the first start. Use a fresh database. Disabling seeding does not erase existing data. Generate strong credentials. Store DATABASE_URL and ADMIN_PASSWORD as secrets. The Compose template builds the database URL from its generated hexadecimal password. URL-encode credentials when configuring an external database.
+3. Build with `docker build -t retailmind:local .`. The container runs as retail on port 8100, migrates via api.init and serves the web bundle. For split permissions run initialization with migration credentials, then override the runtime command with `uvicorn api.main:app --host 0.0.0.0 --port 8100` using the runtime role. Remove the bootstrap password from runtime settings once provisioned.
+4. Route HTTPS to the private service. Limit body size upstream, allow multipart overhead for 5 MiB files, restrict /docs, enforce sign-in rate limits and monitor /api/health plus a signed-in read. The built-in login throttle is process-wide. Set an explicit request timeout for cold forecasts. Create named analyst accounts and verify access boundaries.
+5. For optional Gemini access configure GEMINI_API_KEY and a supported GEMINI_MODEL on the server only. Test with approved data, review provider retention and set quota alerts. Disable it by removing the key and restarting. No paid Gemini traffic is required for the analytics modules.
+
+Back up PostgreSQL with pg_dump and the artifact volume together. Test restores in isolation. Before upgrading, snapshot both, review migrations and image versions, then smoke-test sign-in, reports and a controlled retrain. For rollback restore a matching database and artifact snapshot and redeploy the prior image. Do not load untrusted model files. Preserve audit logs and redact credentials and customer data in monitoring.
+
+## Verification boundary
+
+The production web build, 19 backend tests on each of SQLite and PostgreSQL 16, four Vitest cases, and Chromium checks at 375, 768, 1140 and 1280 pixels passed. PostgreSQL ran in Docker. A pre-integration application image built using a temporary build-only CA mount. The Cloud machine's Docker VFS driver exhausted disk space when instantiating it. The final full container pair, hosted GitHub workflow and a live Gemini request remain unverified. Use the native path for the verified local setup. The 12 GB target guided design and has not been benchmarked on a physical i3.

@@ -1,4 +1,5 @@
 """Single-process entry point for a private demonstration."""
+
 import uvicorn
 from .init import initialize
 

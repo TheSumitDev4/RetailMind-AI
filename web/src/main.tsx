@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
+  Activity,
   TrendingUp,
   Package,
   Users,
@@ -43,6 +44,7 @@ const links = [
   ["forecast", "Demand forecast", TrendingUp],
   ["inventory", "Inventory", Package],
   ["customers", "Customers", Users],
+  ["operations", "Operations", Activity],
   ["analyst", "AI analyst", Sparkles, "Intelligence"],
   ["models", "Model monitoring", ChartNoAxesCombined],
   ["imports", "Data imports", Database, "Workspace"],

@@ -7,6 +7,15 @@ from threading import Lock
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import numpy as np
+import pandas as pd
+from .retailsync.baselines import (
+    BaselineMeanPredictor,
+    MovingAveragePredictor,
+    NaivePredictor,
+)
+from .retailsync.utils import compute_smape_batch
+
+REVISION = 2
 from fastapi import HTTPException, APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select, func
@@ -64,12 +73,24 @@ def features(y, day):
     return [y[-1], y[-7], y[-14], np.mean(y[-7:]), np.mean(y[-28:]), day.weekday()]
 
 
-def fit(y, start):
+def fit(y, start, forest=False):
     from xgboost import XGBRegressor
 
     x = np.array(
         [features(y[i - 28 : i], start + timedelta(days=i)) for i in range(28, len(y))]
     )
+    if forest:
+        from sklearn.ensemble import RandomForestRegressor
+
+        # RetailSync demand_forecaster.train with a smaller CPU budget.
+        return RandomForestRegressor(
+            n_estimators=40,
+            max_depth=10,
+            min_samples_split=10,
+            min_samples_leaf=5,
+            random_state=42,
+            n_jobs=1,
+        ).fit(x, np.array(y[28:]))
     return XGBRegressor(**PARAMS).fit(x, np.array(y[28:]))
 
 
@@ -80,9 +101,19 @@ def predict(model, y, start):
         x = features(buf, start + timedelta(days=len(buf)))
         rows.append(x)
         buf.append(max(0.0, float(model.predict(np.array([x]))[0])))
+    frame = pd.DataFrame(
+        {
+            "demand_lag_1d": [y[-1]] * WINDOW,
+            "demand_rolling_mean_7d": [np.mean(y[-7:])] * WINDOW,
+        }
+    )
+    # With a fixed origin the last observed value and moving mean are held fixed.
     return {
         "Weekly naive": list(y[-7:]) * 2,
         "28-day mean": [float(np.mean(y[-28:]))] * WINDOW,
+        "Historical mean": BaselineMeanPredictor().fit(None, y).predict(frame).tolist(),
+        "Last value": NaivePredictor().predict(frame).tolist(),
+        "7-day mean": MovingAveragePredictor().predict(frame).tolist(),
         "XGBoost": buf[-WINDOW:],
     }, rows
 
@@ -108,16 +139,23 @@ def drift(y):
     )
 
 
+def candidates(start, y):
+    model = fit(y, start)
+    values, x = predict(model, y, start)
+    forest = fit(y, start, forest=True)
+    values["Random forest"] = predict(forest, y, start)[0]["XGBoost"]
+    return values, x, model, forest
+
+
 def benchmark(start, y):
     errors = {}
     for stop in [len(y) - 28, len(y) - 14]:
         train = y[:stop]
-        for name, values in predict(fit(train, start), train, start)[0].items():
+        for name, values in candidates(start, train)[0].items():
             errors.setdefault(name, []).extend(values)
     metrics = {k: scores(y[-28:], v) for k, v in errors.items()}
     winner = min(metrics, key=lambda k: metrics[k]["mae"])
-    model = fit(y, start)
-    values, x = predict(model, y, start)
+    values, x, model, forest = candidates(start, y)
     import shap
 
     impact = np.abs(shap.TreeExplainer(model).shap_values(np.asarray(x))).mean(axis=0)
@@ -134,13 +172,18 @@ def benchmark(start, y):
     ]
     result = dict(
         metrics=metrics,
+        revision=REVISION,
+        smape={
+            k: round(float(compute_smape_batch(np.array(y[-28:]), np.array(v))), 2)
+            for k, v in errors.items()
+        },
         winner=winner,
         history=history,
         future=future,
         drift=drift(y),
         shap={name: round(float(v), 3) for name, v in zip(FEATURES, impact)},
     )
-    return result, model
+    return result, (model, forest)
 
 
 @lru_cache(maxsize=32)
@@ -156,7 +199,7 @@ def forecast(db, store=None, sku=None):
         .order_by(Run.id.desc())
         .limit(1)
     )
-    if saved:
+    if saved and saved.result.get("revision") == REVISION:
         return dict(saved.result, version=saved.id)
     first, y = demand(db, store, sku)
     with gate:
@@ -188,7 +231,17 @@ def track(result, model, scope, batch_id):
                     )
         with TemporaryDirectory(dir=cfg.data_dir) as tmp:
             path = Path(tmp) / "demand.ubj"
-            model.save_model(path)
+            xgb, forest = model
+            xgb.save_model(path)
+            import joblib
+
+            rf_path = Path(tmp) / "forest.joblib"
+            joblib.dump(forest, rf_path)
+            client.log_artifact(rid, str(rf_path))
+            for key, val in forest.get_params().items():
+                client.log_param(rid, "rf." + key, str(val))
+            for key, val in result["smape"].items():
+                client.log_metric(rid, key.replace(" ", "_") + ".smape", val)
             client.log_artifact(rid, str(path))
         client.log_dict(rid, result, "evaluation.json")
         client.set_terminated(rid)
