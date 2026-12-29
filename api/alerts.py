@@ -48,15 +48,15 @@ def detect(daily, cutoff):
         ]
         if len(votes) >= 2 and row.z != 0:
             events.append(
-                dict(
-                    day=row.date.isoformat()[:10],
-                    store=row.store_id,
-                    sku=row.product_id,
-                    units=int(row.quantity_sold),
-                    expected=round(row.expected, 2),
-                    score=round(row.z, 2),
-                    signal="Spike" if row.z > 0 else "Drop",
-                    methods=", ".join(votes),
-                )
+                {
+                    "day": row.date.isoformat()[:10],
+                    "store": row.store_id,
+                    "sku": row.product_id,
+                    "units": int(row.quantity_sold),
+                    "expected": round(row.expected, 2),
+                    "score": round(row.z, 2),
+                    "signal": "Spike" if row.z > 0 else "Drop",
+                    "methods": ", ".join(votes),
+                }
             )
     return sorted(events, key=lambda r: (r["day"], abs(r["score"])), reverse=True)

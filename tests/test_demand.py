@@ -1,7 +1,9 @@
 from datetime import date, timedelta
+
 import numpy as np
 import pytest
-from api.demand import references, training_rows, features, smape
+
+from api.demand import features, references, smape, training_rows
 from api.stock import plan
 
 

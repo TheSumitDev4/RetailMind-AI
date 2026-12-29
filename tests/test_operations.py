@@ -1,7 +1,9 @@
 from datetime import date, timedelta
+
 import numpy as np
 import pandas as pd
 import pytest
+
 from api.alerts import detect
 from api.groups import capacity, cluster, segment
 
@@ -27,12 +29,12 @@ def test_grouping():
     assert cluster(np.ones((2, 1)))[1] is None
     assert capacity([]) == []
     df = pd.DataFrame(
-        dict(
-            product_id=["P"] * 3,
-            date=[1, 1, 2],
-            quantity_sold=[2, 4, 0],
-            revenue=[5, 10, 0],
-        )
+        {
+            "product_id": ["P"] * 3,
+            "date": [1, 1, 2],
+            "quantity_sold": [2, 4, 0],
+            "revenue": [5, 10, 0],
+        }
     )
     r = segment(df, "product_id")["rows"][0]
     assert (r["avg_demand"], r["zero_demand_pct"], r["total_revenue"]) == (3, 50, 15)
@@ -40,13 +42,13 @@ def test_grouping():
 
 def test_overflow():
     sites = [
-        dict(
-            store=str(i),
-            capacity_m3=10,
-            occupied_volume_m3=i,
-            total_quantity=10,
-            distinct_products=1,
-        )
+        {
+            "store": str(i),
+            "capacity_m3": 10,
+            "occupied_volume_m3": i,
+            "total_quantity": 10,
+            "distinct_products": 1,
+        }
         for i in [4, 5, 8, 11]
     ]
     rows = capacity(sites)

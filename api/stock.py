@@ -1,6 +1,6 @@
 """Continuous review with an order-up-to level and fixed supplier lead time."""
 
-from math import ceil, sqrt, isfinite
+from math import ceil, isfinite, sqrt
 from statistics import NormalDist
 
 
@@ -26,11 +26,11 @@ def plan(units, mean, deviation, lead, review, service):
         state = "Overstock"
     else:
         state = "Healthy"
-    return dict(
-        risk=state,
-        coverage=round(float(units / mean), 1) if mean else None,
-        point=point,
-        target=target,
-        safety=buffer,
-        reorder=order,
-    )
+    return {
+        "risk": state,
+        "coverage": round(float(units / mean), 1) if mean else None,
+        "point": point,
+        "target": target,
+        "safety": buffer,
+        "reorder": order,
+    }

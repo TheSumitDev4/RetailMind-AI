@@ -1,9 +1,11 @@
 """Customer cohorts with time-separated outcome windows. Input amounts in minor units."""
 
 from datetime import timedelta
+
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss, roc_auc_score
+
 from .groups import cluster
 
 PERIOD = timedelta(days=60)
@@ -47,21 +49,21 @@ def projection(frame, start, day):
 
 def backtest(data, start, end):
     """Use only customers known at each origin and count non-returners as zero spend."""
-    result = dict(churn=None, value=None)
+    result = {"churn": None, "value": None}
     day = end - PERIOD
     if day - start >= MIN_WINDOW:
         base = estimate(data, start, day)
         if "risk" in base:
             y = inactive(data, base.index, day)
-            result["churn"] = dict(
-                origin=day.isoformat(),
-                customers=len(base),
-                observed_pct=round(float(y.mean() * 100), 1),
-                brier=round(float(brier_score_loss(y, base.risk)), 4),
-                auc=round(float(roc_auc_score(y, base.risk)), 3)
+            result["churn"] = {
+                "origin": day.isoformat(),
+                "customers": len(base),
+                "observed_pct": round(float(y.mean() * 100), 1),
+                "brier": round(float(brier_score_loss(y, base.risk)), 4),
+                "auc": round(float(roc_auc_score(y, base.risk)), 3)
                 if y.any() and not y.all()
                 else None,
-            )
+            }
     day = end - timedelta(days=365)
     if day - start >= MIN_WINDOW:
         base = estimate(data, start, day)
@@ -74,20 +76,23 @@ def backtest(data, start, end):
                 / 100
             )
             error = projection(base, start, day) - observed
-            result["value"] = dict(
-                origin=day.isoformat(),
-                customers=len(base),
-                adjusted="risk" in base,
-                mae=round(float(error.abs().mean()), 2),
-            )
+            result["value"] = {
+                "origin": day.isoformat(),
+                "customers": len(base),
+                "adjusted": "risk" in base,
+                "mae": round(float(error.abs().mean()), 2),
+            }
     return result
 
 
 def report(data, end):
     if data.empty:
-        return dict(
-            segments=[], count=0, churn=False, validation=dict(churn=None, value=None)
-        )
+        return {
+            "segments": [],
+            "count": 0,
+            "churn": False,
+            "validation": {"churn": None, "value": None},
+        }
     start = data.day.min()
     frame = estimate(data, start, end)
     ids, _ = cluster(
@@ -107,21 +112,21 @@ def report(data, end):
         else:
             name, tip = "Occasional", "Test a discount on the next order."
         profiles.append(
-            dict(
-                id=int(number),
-                name=name,
-                tip=tip,
-                count=len(subset),
-                recency=round(float(means.recency), 1),
-                frequency=round(float(means.frequency), 1),
-                monetary=round(float(means.monetary), 2),
-                value=round(float(means.value), 2),
-                churn=round(float(means.risk) * 100, 1) if "risk" in frame else None,
-            )
+            {
+                "id": int(number),
+                "name": name,
+                "tip": tip,
+                "count": len(subset),
+                "recency": round(float(means.recency), 1),
+                "frequency": round(float(means.frequency), 1),
+                "monetary": round(float(means.monetary), 2),
+                "value": round(float(means.value), 2),
+                "churn": round(float(means.risk) * 100, 1) if "risk" in frame else None,
+            }
         )
-    return dict(
-        count=len(frame),
-        segments=sorted(profiles, key=lambda p: -p["monetary"]),
-        churn="risk" in frame,
-        validation=backtest(data, start, end),
-    )
+    return {
+        "count": len(frame),
+        "segments": sorted(profiles, key=lambda p: -p["monetary"]),
+        "churn": "risk" in frame,
+        "validation": backtest(data, start, end),
+    }

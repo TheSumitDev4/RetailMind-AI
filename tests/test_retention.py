@@ -1,6 +1,8 @@
 from datetime import date, timedelta
+
 import pandas as pd
-from api.retention import report, backtest, estimate, snapshot
+
+from api.retention import backtest, estimate, report, snapshot
 
 START = date(2023, 1, 1)
 
@@ -17,12 +19,14 @@ def test_customer_features_and_short_history():
     df = table(
         [("A", day(0), "1", 125), ("A", day(0), "1", 175), ("B", day(5), "2", 250)]
     )
-    assert snapshot(df, day(4)).loc["A"].to_dict() == dict(
-        frequency=1, monetary=3, recency=4
-    )
+    assert snapshot(df, day(4)).loc["A"].to_dict() == {
+        "frequency": 1,
+        "monetary": 3,
+        "recency": 4,
+    }
     result = report(df, day(5))
     assert not result["churn"]
-    assert result["validation"] == dict(churn=None, value=None)
+    assert result["validation"] == {"churn": None, "value": None}
     assert report(df.iloc[:0], day(0))["segments"] == []
 
 

@@ -1,6 +1,7 @@
 """Daily demand estimators. Each forecast gets a single immutable observation cutoff."""
 
 from datetime import timedelta
+
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
@@ -14,14 +15,14 @@ FEATURES = [
     "28-day mean",
     "Weekday",
 ]
-PARAMS = dict(
-    n_estimators=72,
-    max_depth=3,
-    learning_rate=0.08,
-    n_jobs=1,
-    random_state=7,
-    tree_method="hist",
-)
+PARAMS = {
+    "n_estimators": 72,
+    "max_depth": 3,
+    "learning_rate": 0.08,
+    "n_jobs": 1,
+    "random_state": 7,
+    "tree_method": "hist",
+}
 
 
 def history(values):
