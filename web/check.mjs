@@ -107,9 +107,10 @@ try {
       }, key);
       await page.waitForTimeout(150);
       await page
-        .locator("main [role=status]")
+        .locator('main [role="status"][aria-label="Loading"]')
         .first()
         .waitFor({ state: "hidden" });
+      await expect(page.locator("main [role=alert]"), key).toHaveCount(0);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
         key,
