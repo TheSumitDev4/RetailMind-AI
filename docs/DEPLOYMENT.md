@@ -16,10 +16,18 @@ Back up PostgreSQL with pg_dump and the artifact volume together. Test restores 
 
 ## Verification boundary
 
-The analytics revision passed 32 backend tests on each of SQLite and PostgreSQL 16, four Vitest cases, a production frontend build and Chromium checks at 375, 768, 1140 and 1280 pixels. The embedded preview check also exercised sign-in, logout, filtering and frame restrictions. See the branch’s **Verify and package** action for the Compose build, startup and browser test result. To wait for both services locally, use `docker compose up -d --build --wait --wait-timeout 180` with recent Docker Compose v2. Diagnose failures with `docker compose ps` and `docker compose logs app`.
+The India prices revision passed 36 backend tests on each of SQLite and PostgreSQL 16, four Vitest cases, a production frontend build and Chromium checks at 375, 768, 1140 and 1280 pixels. The embedded preview check also exercised sign-in, logout, filtering and frame restrictions. See the branch’s **Verify and package** action for the Compose build, startup and browser test result. To wait for both services locally, use `docker compose up -d --build --wait --wait-timeout 180` with recent Docker Compose v2. Diagnose failures with `docker compose ps` and `docker compose logs app`.
 
 Live Gemini calls require a configured server key and approval to share the selected aggregates. Automated tests exercise the graph with an isolated test double. No provider call is required to run the demo. The 12 GB laptop target guided design. Measurements on a physical i3 are still needed.
 
 ## Private Cloud preview
 
 Run `python -m api.serve` with both `SEED_DEMO=true` and `DEMO_ACCESS=true` only on a private synthetic dataset. This entry point permits ChatGPT to embed the dashboard and uses partitioned session cookies over HTTPS. The regular `api.main:app` deployment denies embedding. With the preview running on port 3000 and Playwright Chromium installed, run `node web/check-preview.mjs` to test embedded sign-in, filtering, sign-out and blocking unrelated sites.
+
+## Laptop and Gemini checks
+
+Run `docker compose exec -T app python -m api.verify` on a running installation or `python -m api.verify` in the native environment. This creates an isolated temporary SQLite database, generates test stores, runs forecasts, exercises authentication and reports elapsed times and peak Python memory on Linux. The figures exclude the browser and other processes. Use `docker stats --no-stream` for a point-in-time container reading. No provider or production database is used by this default check.
+
+For live recommendations, put a valid Gemini API key in the private server `.env` as GEMINI_API_KEY and set GEMINI_MODEL to an available function-calling model. Keep the key out of chat, Git, the browser and shell history. Run `docker compose up -d --force-recreate --no-deps app` against the running database. A native install needs a server restart. Sign in again using a named account. The automatic demo user cannot send Gemini requests.
+
+To verify the integration, run `docker compose exec -T app python -m api.verify --gemini` or `python -m api.verify --gemini` natively. This optional command makes billable requests using only generated demo labels and aggregate results. It requires a valid report plan, exact agreement with the local report and a nonempty recommendation. A missing key stops it before any provider call. The check cannot establish recommendation quality. Removing the key and recreating the app disables live requests.

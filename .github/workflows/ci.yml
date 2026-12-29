@@ -43,6 +43,7 @@ jobs:
           docker compose up -d --build --wait --wait-timeout 180
           curl -fsS http://127.0.0.1:8100/api/health
           node web/check.mjs
+          docker compose exec -T app python -m api.verify
       - name: Inspect startup on failure
         if: failure()
         run: docker compose logs --tail 80 app

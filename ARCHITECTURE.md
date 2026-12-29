@@ -35,7 +35,9 @@ One same-origin application serves the Vite bundle and REST API. PostgreSQL and 
 | api/demand.py, api/stock.py | Forecast features, rolling predictions, reference methods and replenishment policy |
 | api/alerts.py, api/groups.py, api/operations.py | Prior-only demand alerts, clustering, capacity and observation calendars |
 | api/retention.py | Customer cohorts, 60-day risk and annual sales backtests |
-| api/analyst.py | Gemini plans, trusted computation and recommendations |
+| api/analyst.py | Local reports, Gemini plans, trusted computation and recommendations |
+| api/markets.py, scripts/india_prices.py | Read-only WFP prices and the offline snapshot generator |
+| api/verify.py | Disposable installation and opt-in Gemini checks |
 | web/src | Shell, dashboard, science, management and shared controls |
 | migrations, tests, scripts | Schema evolution, regression coverage and reproducibility |
 

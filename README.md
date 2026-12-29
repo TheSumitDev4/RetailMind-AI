@@ -48,13 +48,17 @@ The seeded history is **synthetic**. It contains 47,990 single-line orders for 2
 3. In Operations, inspect unusual demand, product and store groups and warehouse capacity. Raise lead time and service level in Inventory. Filter to stockout risk and export the calculated quantities.
 4. Review RFM segments, inactivity risk and historical checks in Customers. Open Model monitoring for drift, metrics and the MLflow run identifier.
 5. Sign in as admin to train a version, add an analyst or load CSV/XLSX. [Data contracts and public dataset](docs/DATA.md) describe two reproducible UK examples with isolated GBP storage.
-6. Optional Gemini access requires GEMINI_API_KEY on the server, a named account and a restart. Review the data-sharing details in [architecture](ARCHITECTURE.md).
+6. In **India prices**, compare actual WFP retail prices across five zones for 38 commodities and download monthly observations. These historical market prices are separate from the demo transactions.
+7. In **AI analyst**, run a local report and export the calculated evidence. This works without Gemini and sends no business data to a provider.
+8. Optional Gemini access requires GEMINI_API_KEY on the server, a named account and a restart. Review the data-sharing details in [architecture](ARCHITECTURE.md).
 
 ![Demand forecast and validation](docs/forecast.png)
 
 [Mobile screenshot](docs/mobile.png) · [API](docs/API.md) · [Schema](docs/SCHEMA.md) · [ML methodology](docs/ML.md) · [Deployment](docs/DEPLOYMENT.md) · [Attribution](docs/NOTICE.md)
 
 ## Verification
+
+To check performance in a running Compose installation, use `docker compose exec -T app python -m api.verify`. See [laptop and Gemini checks](docs/DEPLOYMENT.md#laptop-and-gemini-checks) for the optional live test.
 
 Run in an activated environment. Tests use a fresh temporary SQLite database unless TEST_DATABASE_URL points at an empty, disposable PostgreSQL database. Tests create accounts and import fixtures. Never point them at production.
 

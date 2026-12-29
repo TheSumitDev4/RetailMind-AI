@@ -1,3 +1,4 @@
+import Markets from "./Markets";
 import Operations from "./Operations";
 import { useState } from "react";
 import {
@@ -8,6 +9,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import {
+  Select,
   type PageProps,
   api,
   Button,
@@ -264,17 +266,32 @@ function Admin() {
     </>
   );
 }
-function Analyst({ user, go }: PageProps) {
+function Analyst({ user, cat }: PageProps) {
+  const [tool, pick] = useState("sales"),
+    [metric, setMetric] = useState("revenue"),
+    [group, groupBy] = useState("store"),
+    [period, setPeriod] = useState("30"),
+    [store, scope] = useState("");
   const [question, set] = useState(""),
     [busy, wait] = useState(false),
     [answer, result] = useState<any>(),
     [error, fail] = useState("");
-  const run = async () => {
+  const run = async (local = false) => {
     fail("");
     wait(true);
     result(null);
     try {
-      result(await api("ask", { question }));
+      result(
+        local
+          ? await api("reports", {
+              tool,
+              ...(tool === "sales"
+                ? { metric, group, days: Number(period) }
+                : {}),
+              ...(store && tool !== "customers" ? { store } : {}),
+            })
+          : await api("ask", { question }),
+      );
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -300,18 +317,6 @@ function Analyst({ user, go }: PageProps) {
                 : "Set GEMINI_API_KEY on the server and restart to enable reports."}{" "}
               Calculated reports remain available.
             </p>
-            <div className="flex gap-2 flex-wrap mt-5">
-              {["dashboard", "forecast", "inventory", "customers"].map((p) => (
-                <Button
-                  key={p}
-                  className="capitalize"
-                  variant="outline"
-                  onClick={() => go(p)}
-                >
-                  {p}
-                </Button>
-              ))}
-            </div>
           </>
         ) : (
           <form
@@ -345,6 +350,79 @@ function Analyst({ user, go }: PageProps) {
           </p>
         )}
       </section>
+      <section className="panel">
+        <h2>Local report builder</h2>
+        <p className="note">
+          Calculate results directly from your workspace without sending data to
+          Gemini.
+        </p>
+        <form
+          className="flex flex-wrap gap-3 mt-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(true);
+          }}
+        >
+          <Select
+            label="Report type"
+            value={tool}
+            change={pick}
+            options={[
+              ["sales", "Sales"],
+              ["forecast", "Demand forecast"],
+              ["inventory", "Reorder quantities"],
+              ["customers", "Customer segments"],
+            ]}
+          />
+          {tool === "sales" && (
+            <>
+              <Select
+                label="Report metric"
+                value={metric}
+                change={setMetric}
+                options={[
+                  ["revenue", "Revenue"],
+                  ["profit", "Profit"],
+                  ["orders", "Orders"],
+                  ["units", "Units"],
+                ]}
+              />
+              <Select
+                label="Group report by"
+                value={group}
+                change={groupBy}
+                options={[
+                  ["store", "By store"],
+                  ["category", "By category"],
+                  ["product", "By product"],
+                  ["day", "By day"],
+                ]}
+              />
+              <Select
+                label="Report period"
+                value={period}
+                change={setPeriod}
+                options={[
+                  ["7", "Last 7 days"],
+                  ["30", "Last 30 days"],
+                  ["90", "Last 90 days"],
+                ]}
+              />
+            </>
+          )}
+          {tool !== "customers" && (
+            <Select
+              label="Report store"
+              value={store}
+              change={scope}
+              options={[["", "All stores"], ...cat.stores]}
+            />
+          )}
+          <Button disabled={busy}>
+            {busy ? "Calculating…" : "Run local report"}
+          </Button>
+        </form>
+      </section>
       {answer && (
         <>
           <section className="panel">
@@ -369,13 +447,15 @@ function Analyst({ user, go }: PageProps) {
             </p>
             <Bars rows={answer.evidence.rows} />
           </section>
-          <section className="panel">
-            <h2>AI-generated recommendation</h2>
-            <p className="mt-3">{answer.advice}</p>
-            <small className="mt-3">
-              Check the calculated results before making decisions.
-            </small>
-          </section>
+          {answer.advice && (
+            <section className="panel">
+              <h2>AI-generated recommendation</h2>
+              <p className="mt-3">{answer.advice}</p>
+              <small className="mt-3">
+                Check the calculated results before making decisions.
+              </small>
+            </section>
+          )}
         </>
       )}
     </>
@@ -383,6 +463,7 @@ function Analyst({ user, go }: PageProps) {
 }
 export const pages: Record<string, React.ComponentType<PageProps>> = {
   forecast: Forecast,
+  markets: Markets,
   operations: Operations,
   inventory: Inventory,
   customers: Customers,

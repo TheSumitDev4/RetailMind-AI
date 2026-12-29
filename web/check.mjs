@@ -62,8 +62,26 @@ try {
   await page.screenshot({ path: "docs/operations.png" });
   await click("Customers");
   await visible("Segment recommendations");
+  await visible("Historical validation");
+  await click("India prices");
+  await visible("Rice · ₹ per kg");
+  await choose("Commodity", "Tomatoes");
+  await visible("Tomatoes · ₹ per kg");
+  await choose("Price history", "6");
+  const exportPrices = page.waitForEvent("download");
+  await click("Export prices");
+  expect((await exportPrices).suggestedFilename()).toContain("Tomatoes");
   await page.locator("nav").getByText("AI analyst").click();
   await visible("Gemini is disabled");
+  await choose("Report store", "Mumbai");
+  await choose("Group report by", "category");
+  await choose("Report metric", "profit");
+  await click("Run local report");
+  await visible("Profit INR");
+  await expect(page.getByText("AI-generated recommendation")).toHaveCount(0);
+  const report = page.waitForEvent("download");
+  await click("Export report");
+  expect((await report).suggestedFilename()).toBe("analyst-report.json");
   await click("Model monitoring");
   await visible("Training history");
   await click("Data imports");
@@ -98,6 +116,7 @@ try {
       "inventory",
       "operations",
       "customers",
+      "markets",
       "models",
       "imports",
       "analyst",

@@ -21,6 +21,8 @@ with httpx.Client(base_url='http://localhost:8100/api/', headers={'X-RetailMind'
 | POST /logout | Signed in | Revokes token and clears cookie |
 | GET /catalog | Analyst or admin | Dataset dates, stores, products, synthetic flag |
 | GET /dashboard | Analyst or admin | Inclusive start/end ISO dates, optional store. Current and prior totals, daily series, grouped sales. Maximum 730 days |
+| GET /markets | Analyst or admin | Optional commodity (default Rice). Returns available items, five zones, monthly INR/kg series with gaps, source and licence |
+| POST /reports | Analyst or admin | Local calculated report. Supply tool (sales, inventory, forecast or customers). Sales supports metric, group and days. Optional store and sku for all except customers. No generated advice |
 | GET /inventory | Analyst or admin | Optional lead 1–60, review 1–90, service 90/95/99 and store. Returns stock, risk, turnover and replenishment |
 | GET /customers | Analyst or admin | Aggregate RFM clusters, value and churn availability, plus nullable validation.churn and validation.value backtests |
 | GET /forecast | Analyst or admin | Optional store and sku. Returns observations, forecasts, metrics and SHAP |
