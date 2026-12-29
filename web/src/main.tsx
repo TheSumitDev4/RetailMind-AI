@@ -83,7 +83,7 @@ function App() {
       .then(async (s) => {
         allow(s.demo);
         auth(
-          !s.user && s.demo && !sessionStorage.getItem("out")
+          !s.user && s.demo && location.hash !== "#signin"
             ? await api("demo", {})
             : s.user,
         );
@@ -97,7 +97,7 @@ function App() {
     setBusy(true);
     api(data ? "login" : "demo", data ? Object.fromEntries(data) : {})
       .then((u) => {
-        sessionStorage.removeItem("out");
+        if (location.hash === "#signin") location.hash = "dashboard";
         auth(u);
       })
       .catch((e) => fail(e.message))
@@ -155,8 +155,7 @@ function App() {
       user={user}
       logout={async () => {
         await api("logout", {});
-        sessionStorage.setItem("out", "1");
-        location.hash = "dashboard";
+        location.hash = "signin";
         auth(null);
       }}
     />

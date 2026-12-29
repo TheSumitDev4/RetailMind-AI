@@ -33,9 +33,31 @@ async def guard(request: Request, call_next):
         return JSONResponse({"detail": "Missing request header."}, 403)
     resp = await call_next(request)
     resp.headers["X-Content-Type-Options"] = "nosniff"
-    resp.headers["X-Frame-Options"] = "DENY"
+    if getattr(request.app.state, "embedded_demo", False):
+        resp.headers["Content-Security-Policy"] = (
+            "frame-ancestors 'self' https://chatgpt.com https://*.chatgpt.com "
+            "https://chatgpt.site https://*.chatgpt.site https://codex.openai.com"
+        )
+        # Cloud terminates TLS at the proxy. Keep sessions HTTP-only and
+        # partition them by top-level site for third-party cookie restrictions.
+        cookie = resp.headers.get("set-cookie", "")
+        if cookie.startswith("rm=") and (
+            request.url.scheme == "https"
+            or request.headers.get("x-forwarded-proto") == "https"
+            or (request.url.hostname or "").endswith(".chatgpt.site")
+        ):
+            parts = [
+                part
+                for part in cookie.split("; ")
+                if not part.lower().startswith(("samesite=", "secure", "partitioned"))
+            ]
+            resp.headers["set-cookie"] = "; ".join(
+                parts + ["SameSite=None", "Secure", "Partitioned"]
+            )
+    else:
+        resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
-    if request.url.path.startswith("/api"):
+    if request.url.path.startswith("/api") or request.url.path in ("/", "/index.html"):
         resp.headers["Cache-Control"] = "no-store"
     return resp
 

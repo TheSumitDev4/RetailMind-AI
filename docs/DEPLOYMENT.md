@@ -17,3 +17,7 @@ Back up PostgreSQL with pg_dump and the artifact volume together. Test restores 
 ## Verification boundary
 
 The production web build, 19 backend tests on each of SQLite and PostgreSQL 16, four Vitest cases, and Chromium checks at 375, 768, 1140 and 1280 pixels passed. PostgreSQL ran in Docker. A pre-integration application image built using a temporary build-only CA mount. The Cloud machine's Docker VFS driver exhausted disk space when instantiating it. The final full container pair, hosted GitHub workflow and a live Gemini request remain unverified. Use the native path for the verified local setup. The 12 GB target guided design and has not been benchmarked on a physical i3.
+
+## Private Cloud preview
+
+Run `python -m api.serve` with both `SEED_DEMO=true` and `DEMO_ACCESS=true` only on a private synthetic dataset. This entry point permits ChatGPT to embed the dashboard and uses partitioned session cookies over HTTPS. The regular `api.main:app` deployment denies embedding. With the preview running on port 3000 and Playwright Chromium installed, run `node web/check-preview.mjs` to test embedded sign-in, filtering, sign-out and blocking unrelated sites.

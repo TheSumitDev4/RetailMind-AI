@@ -195,3 +195,18 @@ def test_invalid_import(admin):
     assert admin.post(
         "/api/imports", files={"file": ("bad.xlsx", b"not a workbook")}
     ).json()["failed"]
+
+
+def test_embedding_is_scoped_to_private_preview(client, monkeypatch):
+    from api.main import app
+    from api.serve import preview_app
+
+    assert client.get("/api/health").headers["x-frame-options"] == "DENY"
+    assert "Partitioned" not in client.post("/api/demo").headers["set-cookie"]
+    monkeypatch.setattr(app.state, "embedded_demo", False, raising=False)
+    assert preview_app().state.embedded_demo
+    response = client.post("/api/demo", headers={"X-Forwarded-Proto": "https"})
+    assert "https://chatgpt.com" in response.headers["content-security-policy"]
+    assert "x-frame-options" not in response.headers
+    for attr in ("HttpOnly", "Secure", "SameSite=None", "Partitioned"):
+        assert attr in response.headers["set-cookie"]
