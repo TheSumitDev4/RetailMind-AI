@@ -4,11 +4,13 @@
 
 **What should a Mumbai store reorder if its supplier takes an extra week?** Explore sales, compare demand forecasts and export the items that need replenishment.
 
-[Open the interactive demo](https://retailmind-india.goldenhobby128.chatgpt.site) · [Architecture](ARCHITECTURE.md) · [Model evaluation](docs/ML.md)
+**[Live app on Render](https://retailmind-ai-india.onrender.com)** · [Backup demo](https://retailmind-india.goldenhobby128.chatgpt.site) · [Architecture](ARCHITECTURE.md) · [Model evaluation](docs/ML.md)
+
+The live app calculates reports on demand and may take a minute to wake up after inactivity. The backup demo opens saved reports immediately. Neither requires sign-in.
 
 ![RetailMind tour showing sales filters, forecasts, stock, customer segments and demand alerts](docs/tour.gif)
 
-The public demo uses saved reports from a fresh synthetic database and a separate WFP price dataset. No sign-in is required. In **Inventory**, choose **Mumbai**, keep the 14-day review period and 95% service level, then change lead time from 7 to 14 days. The suggested order increases from **374 to 920 units**. This example illustrates the policy on simulated sales.
+Both demos use synthetic store transactions and a separate WFP price dataset. In **Inventory**, choose **Mumbai**, keep the 14-day review period and 95% service level, then change lead time from 7 to 14 days. The suggested order increases from **374 to 920 units**. This example illustrates the policy on simulated sales.
 
 ## Inside the application
 
