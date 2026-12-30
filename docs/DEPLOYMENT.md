@@ -45,3 +45,11 @@ python -m http.server 8125 --bind 127.0.0.1 --directory web/tour/dist
 ```
 
 Open http://127.0.0.1:8125 and run `node web/check-tour.mjs` in another terminal with Playwright Chromium installed. Building the frontend clears the output folder. Always regenerate reports afterwards. The exporter uses a temporary SQLite database with generated orders and the bundled WFP price series. It disables Gemini and checks that the database points to its temporary file. Publish only the resulting `web/tour/dist` directory, including its licence notices. A new GitHub commit does not update the hosted snapshot automatically.
+
+## Free Render demo
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/TheSumitDev4/RetailMind-AI) with the [Blueprint](../render.yaml). Select a Hobby workspace without a payment method. Review the plan before applying. It should show exactly one free Docker web service in Singapore. Stop if Render requests payment or adds another resource.
+
+FastAPI serves the React bundle and calculates reports on demand. Only the synthetic demo account is created. Leave administrator credentials and Gemini keys unset. The service uses temporary SQLite storage and rebuilds the demo when the filesystem resets. Never upload private records to this instance.
+
+The free service can sleep after 15 minutes without traffic. Allow time for startup on the next visit. The health endpoint is `/api/health`. Automatic application deploys are disabled. Deploy the latest verified main commit manually in Render when needed. The [static tour](https://retailmind-india.goldenhobby128.chatgpt.site) remains available independently.

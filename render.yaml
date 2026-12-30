@@ -1,0 +1,32 @@
+# Deploy only to a free Hobby workspace without a payment method.
+# Standalone synthetic demo. No persistent disk, external DB or paid model.
+services:
+  - type: web
+    name: retailmind-ai-india
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8100"
+      - key: DATABASE_URL
+        value: sqlite:////app/data/india.db
+      - key: DATA_DIR
+        value: /app/data
+      - key: DEMO_ACCESS
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      - key: SECURE_COOKIE
+        value: "true"
+      - key: CURRENCY
+        value: INR
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: MLFLOW_DISABLE_AGENT_HINT
+        value: "1"
