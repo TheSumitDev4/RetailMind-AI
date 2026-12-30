@@ -1,11 +1,37 @@
 # RetailMind AI
-**Intelligent Retail Analytics & Decision Platform**
 
-Built with [RetailSync AI V2](docs/FOUNDATION.md), copyright (c) 2026 RetailSync AI, under the [MIT license](LICENSE). See the foundation report for original contributions, baseline results and changes.
+[![Verify and package](https://github.com/TheSumitDev4/RetailMind-AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/TheSumitDev4/RetailMind-AI/actions/workflows/ci.yml)
 
-A store manager can spot a sales change, compare demand estimates, simulate a supplier delay and export a replenishment list. An administrator can load sales, manage analysts and version forecasts. The application works offline after installation with Gemini disabled.
+**What should a Mumbai store reorder if its supplier takes an extra week?** Explore sales, compare demand forecasts and export the items that need replenishment.
 
-![RetailMind India dashboard](docs/dashboard.png)
+[Open the interactive demo](https://retailmind-india.goldenhobby128.chatgpt.site) · [Architecture](ARCHITECTURE.md) · [Model evaluation](docs/ML.md)
+
+![RetailMind tour showing sales filters, forecasts, stock, customer segments and demand alerts](docs/tour.gif)
+
+The public demo uses saved reports from a fresh synthetic database and a separate WFP price dataset. No sign-in is required. In **Inventory**, choose **Mumbai**, keep the 14-day review period and 95% service level, then change lead time from 7 to 14 days. The suggested order increases from **374 to 920 units**. This example illustrates the policy on simulated sales.
+
+## Inside the application
+
+| Area | Implementation |
+|---|---|
+| Store analytics | React, TypeScript, Tailwind and Recharts with INR formatting, city filters and CSV exports |
+| Data and access | FastAPI, SQLAlchemy, Alembic, PostgreSQL, role checks and validated CSV/XLSX imports |
+| Machine learning | Seven forecast methods, rolling validation, anomaly alerts, segmentation, churn risk, MLflow and demand drift |
+| Business analyst | Local reports and optional LangGraph tools with Gemini. The API calculates the evidence. |
+| Delivery | Docker Compose, GitHub Actions, pytest, Vitest and Chromium checks |
+
+[Data and results](docs/DATA.md) distinguish three sources. Five Indian stores use synthetic transactions. The market view contains 4,799 WFP price observations. A separate UK retail evaluation measured 60-day inactivity ranking at ROC AUC 0.746 across 619 customers.
+
+RetailMind builds on [RetailSync AI V2](docs/FOUNDATION.md), copyright (c) 2026 RetailSync AI, under the [MIT license](LICENSE). The foundation report documents the upstream baseline, reuse and new work.
+
+<details>
+<summary>Dashboard, inventory operations and customer screenshots</summary>
+
+![Sales dashboard](docs/dashboard.png)
+![Demand alerts](docs/operations.png)
+![Customer intelligence](docs/customers.png)
+
+</details>
 
 ## Start the private demo
 

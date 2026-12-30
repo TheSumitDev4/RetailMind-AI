@@ -31,3 +31,17 @@ Run `docker compose exec -T app python -m api.verify` on a running installation 
 For live recommendations, put a valid Gemini API key in the private server `.env` as GEMINI_API_KEY and set GEMINI_MODEL to an available function-calling model. Keep the key out of chat, Git, the browser and shell history. Run `docker compose up -d --force-recreate --no-deps app` against the running database. A native install needs a server restart. Sign in again using a named account. The automatic demo user cannot send Gemini requests.
 
 To verify the integration, run `docker compose exec -T app python -m api.verify --gemini` or `python -m api.verify --gemini` natively. This optional command makes billable requests using only generated demo labels and aggregate results. It requires a valid report plan, exact agreement with the local report and a nonempty recommendation. A missing key stops it before any provider call. The check cannot establish recommendation quality. Removing the key and recreating the app disables live requests.
+
+## Public tour
+
+[Open the tour](https://retailmind-india.goldenhobby128.chatgpt.site). The six public screens share React components with the application. Each report loads a static JSON file. All files are public. The build contains no login, user administration, financial write actions, training interface or AI access.
+
+To reproduce the export, install the native dependencies and run these commands from the repository root in a fresh shell with the Python environment activated.
+
+```sh
+npm --prefix web run tour
+python -m api.tour
+python -m http.server 8125 --bind 127.0.0.1 --directory web/tour/dist
+```
+
+Open http://127.0.0.1:8125 and run `node web/check-tour.mjs` in another terminal with Playwright Chromium installed. Building the frontend clears the output folder. Always regenerate reports afterwards. The exporter uses a temporary SQLite database with generated orders and the bundled WFP price series. It disables Gemini and checks that the database points to its temporary file. Publish only the resulting `web/tour/dist` directory, including its licence notices. A new GitHub commit does not update the hosted snapshot automatically.
