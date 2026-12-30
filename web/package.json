@@ -5,6 +5,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "vite",
+    "tour": "tsc --noEmit && vite build --mode tour",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run"
   },

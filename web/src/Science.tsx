@@ -1,3 +1,4 @@
+import { tour } from "./snapshot";
 import { useState } from "react";
 import {
   ResponsiveContainer,
@@ -164,7 +165,9 @@ export function Forecast({ cat }: PageProps) {
                   {fmt(d.future[0].day)} – {fmt(d.future.at(-1).day, true)} ·{" "}
                   {d.version
                     ? "Saved version " + d.version
-                    : "On-demand estimate"}{" "}
+                    : tour
+                      ? "Saved estimate"
+                      : "On-demand estimate"}{" "}
                   · Best validation score from {d.winner}
                 </p>
               </div>
@@ -442,26 +445,50 @@ export function Inventory({ cat }: PageProps) {
           30 days of demand and the latest reported closing stock.
         </p>
         <div className="grid gap-6 md:grid-cols-3 mt-6">
-          <label>
-            Lead time · <b>{lead} days</b>
-            <input
-              type="range"
-              min={1}
-              max={60}
-              value={lead}
-              onChange={(e) => L(+e.target.value)}
-            />
-          </label>
-          <label>
-            Review period · <b>{review} days</b>
-            <input
-              type="range"
-              min={1}
-              max={90}
-              value={review}
-              onChange={(e) => R(+e.target.value)}
-            />
-          </label>
+          {tour ? (
+            <div className="row">
+              <span>Lead time</span>
+              <Select
+                label="Lead time"
+                value={String(lead)}
+                change={(v) => L(+v)}
+                options={[3, 7, 14, 30].map((n) => [String(n), n + " days"])}
+              />
+            </div>
+          ) : (
+            <label>
+              Lead time · <b>{lead} days</b>
+              <input
+                type="range"
+                min={1}
+                max={60}
+                value={lead}
+                onChange={(e) => L(+e.target.value)}
+              />
+            </label>
+          )}
+          {tour ? (
+            <div className="row">
+              <span>Review period</span>
+              <Select
+                label="Review period"
+                value={String(review)}
+                change={(v) => R(+v)}
+                options={[7, 14, 30].map((n) => [String(n), n + " days"])}
+              />
+            </div>
+          ) : (
+            <label>
+              Review period · <b>{review} days</b>
+              <input
+                type="range"
+                min={1}
+                max={90}
+                value={review}
+                onChange={(e) => R(+e.target.value)}
+              />
+            </label>
+          )}
           <div className="row">
             <span>Service level</span>
             <Select

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "./";
 @theme {
   --color-primary: #6745eb;
   --color-line: #e4e6ee;

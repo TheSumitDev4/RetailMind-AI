@@ -3,6 +3,7 @@
 !web/**
 web/node_modules
 web/dist
+web/tour/dist
 !api
 !api/**
 !migrations

@@ -17,3 +17,29 @@ describe("Indian reports", () => {
       '"name","value"\r\n"\'=test","a,""b"""',
     ));
 });
+
+import { vi } from "vitest";
+import { snapshot } from "./snapshot";
+describe("Read-only tour", () => {
+  it("filters an inventory scenario by city and refuses missing data", async () => {
+    const rows = [
+      { store: "New Delhi", units: 2 },
+      { store: "Pune", units: 5 },
+    ];
+    const fetch = vi.fn(async () =>
+      Response.json({ "lead=7&review=14&service=95": rows }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const path = "inventory?lead=7&review=14&service=95";
+      expect(await snapshot(path + "&store=New+Delhi")).toEqual([rows[0]]);
+      expect(await snapshot(path)).toEqual(rows);
+      await expect(snapshot("inventory?lead=45")).rejects.toThrow(
+        "unavailable",
+      );
+      expect(fetch).toHaveBeenCalledExactlyOnceWith("./reports/inventory.json");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

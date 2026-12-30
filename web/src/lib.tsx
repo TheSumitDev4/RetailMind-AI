@@ -1,3 +1,4 @@
+import { tour, snapshot } from "./snapshot";
 import { useEffect, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, X, AlertCircle, Database } from "lucide-react";
@@ -75,6 +76,10 @@ export async function api<T = any>(
   body?: unknown,
   method?: string,
 ): Promise<T> {
+  if (tour) {
+    if (body || method) throw Error("The public tour is read-only.");
+    return snapshot<T>(path);
+  }
   const form = body instanceof FormData;
   const res = await fetch("/api/" + path, {
     method: method || (body ? "POST" : "GET"),

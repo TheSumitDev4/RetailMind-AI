@@ -1,3 +1,4 @@
+import { tour } from "./snapshot";
 import { useState } from "react";
 import {
   ArrowDownRight,
@@ -574,27 +575,32 @@ export default function Dashboard({ cat }: PageProps) {
                   </Button>
                 ))}
               </div>
-              <label>
-                From
-                <input
-                  required
-                  type="date"
-                  defaultValue={start}
-                  name="start"
-                  max={cat.last}
-                />
-              </label>
-              <label>
-                Through
-                <input
-                  required
-                  type="date"
-                  defaultValue={end}
-                  name="end"
-                  max={cat.last}
-                />
-              </label>
-              <Button>Apply dates</Button>
+              {!tour && (
+                <>
+                  {" "}
+                  <label>
+                    From
+                    <input
+                      required
+                      type="date"
+                      defaultValue={start}
+                      name="start"
+                      max={cat.last}
+                    />
+                  </label>
+                  <label>
+                    Through
+                    <input
+                      required
+                      type="date"
+                      defaultValue={end}
+                      name="end"
+                      max={cat.last}
+                    />
+                  </label>
+                  <Button>Apply dates</Button>
+                </>
+              )}
             </form>
           ) : modal === "Products" ? (
             <>
